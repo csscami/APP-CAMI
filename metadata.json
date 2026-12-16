@@ -1,0 +1,8 @@
+{
+  "name": "Life OS — Painel de Organização Pessoal",
+  "description": "Painel pessoal interativo em Bento Grid para organizar hábitos, tarefas, finanças, agenda, metas, saúde, mídia e diário com persistência local.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

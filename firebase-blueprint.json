@@ -1,0 +1,90 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Documento raiz da conta autenticada do usuário para sincronização pessoal entre dispositivos.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "displayName", "createdAt", "updatedAt"]
+    },
+    "PlannerSection": {
+      "title": "PlannerSection",
+      "description": "Seção modular sincronizada do organizador pessoal do usuário (hábitos, tarefas, finanças, estudos, etc.).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sectionKey": {
+          "type": "string",
+          "enum": [
+            "profile",
+            "habits",
+            "tasks",
+            "finances",
+            "moods",
+            "media",
+            "goals",
+            "events",
+            "journal",
+            "workouts",
+            "meals",
+            "home",
+            "studies",
+            "career"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "description": "Mapa estruturado com os itens e configurações da seção."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "sectionKey", "payload", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserAccount"
+      },
+      "description": "Conta raiz do usuário dono dos dados."
+    },
+    "/users/{userId}/sections/{sectionId}": {
+      "schema": {
+        "$ref": "#/entities/PlannerSection"
+      },
+      "description": "Subcoleção privada com as seções sincronizadas do organizador pessoal."
+    }
+  }
+}
