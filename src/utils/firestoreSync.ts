@@ -74,6 +74,7 @@ export function extractSectionPayloads(state: LifeOSState): Record<SectionKey, R
       fixedBills: state.fixedBills ?? [],
       balances: state.balances ?? [],
       debts: state.debts ?? [],
+      installments: state.installments ?? [],
     }),
     moods: stripUndefined({ entries: state.moods }),
     media: stripUndefined({ items: state.media }),
@@ -133,6 +134,9 @@ export function applySectionPayload(
           : prev.fixedBills,
         balances: Array.isArray(payload.balances) ? (payload.balances as LifeOSState['balances']) : prev.balances,
         debts: Array.isArray(payload.debts) ? (payload.debts as LifeOSState['debts']) : prev.debts,
+        installments: Array.isArray(payload.installments)
+          ? (payload.installments as LifeOSState['installments'])
+          : prev.installments,
       };
     case 'moods':
       return payload.entries && typeof payload.entries === 'object'

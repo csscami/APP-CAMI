@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
+  CalendarClock,
   Check,
   CreditCard,
   Pencil,
@@ -18,6 +19,7 @@ import {
   ExpenseCategory,
   ExpenseItem,
   FixedBillItem,
+  InstallmentItem,
 } from '../../types/lifeos';
 import {
   EXPENSE_CATEGORY_META,
@@ -32,6 +34,7 @@ interface FinancasViewProps {
   fixedBills: FixedBillItem[];
   balances: BalanceAccountItem[];
   debts: DebtItem[];
+  installments: InstallmentItem[];
   monthlyBudget: number;
   todayISO?: string;
   onUpdateBudget: (val: number) => void;
@@ -54,6 +57,11 @@ interface FinancasViewProps {
   onToggleDebtPaid: (id: string) => void;
   onUpdateDebt: (id: string, patch: Partial<Omit<DebtItem, 'id'>>) => void;
   onDeleteDebt: (id: string) => void;
+  onAddInstallment: (input: Omit<InstallmentItem, 'id'>) => void;
+  onUpdateInstallment: (id: string, patch: Partial<Omit<InstallmentItem, 'id'>>) => void;
+  onPayNextInstallment: (id: string) => void;
+  onUndoInstallmentPayment: (id: string) => void;
+  onDeleteInstallment: (id: string) => void;
 }
 
 const EXPENSE_CATEGORIES: ExpenseCategory[] = ['Contas Fixas', 'Mercado', 'Saúde', 'Outros'];
@@ -63,6 +71,7 @@ export function FinancasView({
   fixedBills,
   balances,
   debts,
+  installments,
   monthlyBudget,
   todayISO: todayProp,
   onUpdateBudget,
@@ -80,6 +89,11 @@ export function FinancasView({
   onToggleDebtPaid,
   onUpdateDebt,
   onDeleteDebt,
+  onAddInstallment,
+  onUpdateInstallment,
+  onPayNextInstallment,
+  onUndoInstallmentPayment,
+  onDeleteInstallment,
 }: FinancasViewProps) {
   const todayISO = todayProp ?? formatDateISO(new Date());
   const currentMonthPrefix = todayISO.slice(0, 7);
@@ -135,6 +149,21 @@ export function FinancasView({
   const [editBillTitle, setEditBillTitle] = useState('');
   const [editBillAmount, setEditBillAmount] = useState('');
   const [editBillDueDay, setEditBillDueDay] = useState('10');
+
+  // Installments ("Parcelas") form & edit
+  const [instTitle, setInstTitle] = useState('');
+  const [instWhere, setInstWhere] = useState('');
+  const [instAmount, setInstAmount] = useState('');
+  const [instTotal, setInstTotal] = useState('');
+  const [instPaid, setInstPaid] = useState('0');
+  const [instDueDay, setInstDueDay] = useState('');
+  const [editingInstId, setEditingInstId] = useState<string | null>(null);
+  const [editInstTitle, setEditInstTitle] = useState('');
+  const [editInstWhere, setEditInstWhere] = useState('');
+  const [editInstAmount, setEditInstAmount] = useState('');
+  const [editInstTotal, setEditInstTotal] = useState('1');
+  const [editInstPaid, setEditInstPaid] = useState('0');
+  const [editInstDueDay, setEditInstDueDay] = useState('');
 
   // Computed KPI totals
   const summary = useMemo(() => {
@@ -197,6 +226,33 @@ export function FinancasView({
     () => [...fixedBills].sort((a, b) => a.dueDay - b.dueDay),
     [fixedBills]
   );
+
+  const sortedInstallments = useMemo(() => {
+    return [...installments].sort((a, b) => {
+      const aDone = a.paidInstallments >= a.totalInstallments;
+      const bDone = b.paidInstallments >= b.totalInstallments;
+      if (aDone !== bDone) return aDone ? 1 : -1;
+      return (a.dueDay ?? 99) - (b.dueDay ?? 99);
+    });
+  }, [installments]);
+
+  const installmentSummary = useMemo(() => {
+    let monthlyTotal = 0;
+    let remainingTotal = 0;
+    let activeCount = 0;
+    let doneCount = 0;
+    for (const item of installments) {
+      const rem = Math.max(0, item.totalInstallments - item.paidInstallments);
+      if (rem > 0) {
+        monthlyTotal += item.installmentAmount;
+        remainingTotal += rem * item.installmentAmount;
+        activeCount += 1;
+      } else {
+        doneCount += 1;
+      }
+    }
+    return { monthlyTotal, remainingTotal, activeCount, doneCount };
+  }, [installments]);
 
   const sortedDebts = useMemo(
     () =>
@@ -322,6 +378,51 @@ export function FinancasView({
       dueDay: day,
     });
     setEditingBillId(null);
+  };
+
+  const handleAddInstallmentSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const amountVal = parseFloat(instAmount.replace(',', '.'));
+    const totalVal = Math.max(1, parseInt(instTotal, 10) || 1);
+    const paidVal = Math.min(totalVal, Math.max(0, parseInt(instPaid, 10) || 0));
+    const dueVal = instDueDay.trim()
+      ? Math.min(31, Math.max(1, parseInt(instDueDay, 10) || 1))
+      : undefined;
+    if (!instTitle.trim() || isNaN(amountVal) || amountVal <= 0) return;
+    onAddInstallment({
+      title: instTitle.trim(),
+      ...(instWhere.trim() ? { where: instWhere.trim() } : {}),
+      installmentAmount: amountVal,
+      paidInstallments: paidVal,
+      totalInstallments: totalVal,
+      ...(dueVal ? { dueDay: dueVal } : {}),
+    });
+    setInstTitle('');
+    setInstWhere('');
+    setInstAmount('');
+    setInstTotal('');
+    setInstPaid('0');
+    setInstDueDay('');
+  };
+
+  const handleSaveInstallmentEdit = (e: React.FormEvent, id: string) => {
+    e.preventDefault();
+    const amountVal = parseFloat(editInstAmount.replace(',', '.'));
+    const totalVal = Math.max(1, parseInt(editInstTotal, 10) || 1);
+    const paidVal = Math.min(totalVal, Math.max(0, parseInt(editInstPaid, 10) || 0));
+    const dueVal = editInstDueDay.trim()
+      ? Math.min(31, Math.max(1, parseInt(editInstDueDay, 10) || 1))
+      : undefined;
+    if (!editInstTitle.trim() || isNaN(amountVal) || amountVal <= 0) return;
+    onUpdateInstallment(id, {
+      title: editInstTitle.trim(),
+      where: editInstWhere.trim() || undefined,
+      installmentAmount: amountVal,
+      paidInstallments: paidVal,
+      totalInstallments: totalVal,
+      dueDay: dueVal,
+    });
+    setEditingInstId(null);
   };
 
   const handleAddExpenseSubmit = (e: React.FormEvent) => {
@@ -1019,6 +1120,309 @@ export function FinancasView({
           </div>
         </section>
       </div>
+
+      {/* Row 2.5: Parcelas (logo após Contas fixas) */}
+      <section className="bg-white rounded-[20px] border border-rose-200/75 p-6 shadow-[0_1px_2px_rgba(136,19,55,0.04)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 className="font-display text-base font-semibold text-slate-900 flex items-center gap-2">
+              <CalendarClock className="w-4 h-4 text-rose-600" />
+              <span>Parcelas</span>
+            </h2>
+            <p className="text-xs text-slate-400 tabular-nums">
+              {installmentSummary.activeCount} ativa(s)
+              {installmentSummary.doneCount > 0
+                ? ` · ${installmentSummary.doneCount} quitada(s)`
+                : ''}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4 text-right tabular-nums">
+            <div>
+              <p className="text-[11px] text-slate-400">Valor por mês</p>
+              <p className="font-mono text-sm font-bold text-slate-900">
+                {formatBRL(installmentSummary.monthlyTotal)}
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] text-slate-400">Total restante</p>
+              <p className="font-mono text-sm font-bold text-rose-700">
+                {formatBRL(installmentSummary.remainingTotal)}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <form
+          onSubmit={handleAddInstallmentSubmit}
+          className="grid grid-cols-2 sm:grid-cols-12 gap-2 mb-4"
+        >
+          <input
+            type="text"
+            required
+            value={instTitle}
+            onChange={(e) => setInstTitle(e.target.value)}
+            placeholder="O quê? (ex: Notebook)"
+            className="col-span-2 sm:col-span-3 px-2.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500"
+          />
+          <input
+            type="text"
+            value={instWhere}
+            onChange={(e) => setInstWhere(e.target.value)}
+            placeholder="Cartão / loja (opc.)"
+            className="col-span-1 sm:col-span-2 px-2.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500"
+          />
+          <input
+            type="number"
+            step="0.01"
+            min="0.01"
+            required
+            value={instAmount}
+            onChange={(e) => setInstAmount(e.target.value)}
+            placeholder="Valor parcela R$"
+            className="col-span-1 sm:col-span-2 px-2.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl tabular-nums focus:outline-none focus:ring-2 focus:ring-rose-500"
+          />
+          <input
+            type="number"
+            min="1"
+            max="360"
+            required
+            value={instTotal}
+            onChange={(e) => setInstTotal(e.target.value)}
+            placeholder="Total (x)"
+            title="Número total de parcelas"
+            className="col-span-1 sm:col-span-1 px-2 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl tabular-nums text-center"
+          />
+          <input
+            type="number"
+            min="0"
+            max="360"
+            value={instPaid}
+            onChange={(e) => setInstPaid(e.target.value)}
+            placeholder="Pagas"
+            title="Parcelas já pagas"
+            className="col-span-1 sm:col-span-1 px-2 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl tabular-nums text-center"
+          />
+          <input
+            type="number"
+            min="1"
+            max="31"
+            value={instDueDay}
+            onChange={(e) => setInstDueDay(e.target.value)}
+            placeholder="Dia"
+            title="Dia do vencimento (opcional)"
+            className="col-span-1 sm:col-span-1 px-2 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl tabular-nums text-center"
+          />
+          <button
+            type="submit"
+            title="Adicionar parcela"
+            className="col-span-1 sm:col-span-2 inline-flex items-center justify-center gap-1 py-2 text-xs font-medium bg-rose-600 hover:bg-rose-700 text-white rounded-xl cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Adicionar</span>
+          </button>
+        </form>
+
+        {sortedInstallments.length === 0 ? (
+          <p className="py-6 text-center text-xs text-slate-400">
+            Nenhuma compra parcelada cadastrada ainda.
+          </p>
+        ) : (
+          <div className="divide-y divide-rose-100/70">
+            {sortedInstallments.map((item) => {
+              const isDone = item.paidInstallments >= item.totalInstallments;
+              const remainingCount = Math.max(0, item.totalInstallments - item.paidInstallments);
+              const remainingValue = remainingCount * item.installmentAmount;
+              const pct = Math.min(
+                100,
+                Math.round((item.paidInstallments / Math.max(1, item.totalInstallments)) * 100)
+              );
+
+              return editingInstId === item.id ? (
+                <form
+                  key={item.id}
+                  onSubmit={(e) => handleSaveInstallmentEdit(e, item.id)}
+                  className="py-3 space-y-2"
+                >
+                  <div className="grid grid-cols-2 sm:grid-cols-12 gap-2">
+                    <input
+                      type="text"
+                      autoFocus
+                      required
+                      value={editInstTitle}
+                      onChange={(e) => setEditInstTitle(e.target.value)}
+                      placeholder="O quê"
+                      className="col-span-2 sm:col-span-3 px-2 py-1.5 text-xs bg-rose-50 border border-rose-300 rounded-lg"
+                    />
+                    <input
+                      type="text"
+                      value={editInstWhere}
+                      onChange={(e) => setEditInstWhere(e.target.value)}
+                      placeholder="Cartão / loja"
+                      className="col-span-1 sm:col-span-2 px-2 py-1.5 text-xs bg-rose-50 border border-rose-300 rounded-lg"
+                    />
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0.01"
+                      required
+                      value={editInstAmount}
+                      onChange={(e) => setEditInstAmount(e.target.value)}
+                      className="col-span-1 sm:col-span-2 px-2 py-1.5 text-xs bg-rose-50 border border-rose-300 rounded-lg tabular-nums"
+                    />
+                    <input
+                      type="number"
+                      min="1"
+                      max="360"
+                      required
+                      value={editInstTotal}
+                      onChange={(e) => setEditInstTotal(e.target.value)}
+                      title="Total de parcelas"
+                      className="col-span-1 sm:col-span-2 px-2 py-1.5 text-xs bg-rose-50 border border-rose-300 rounded-lg tabular-nums text-center"
+                    />
+                    <input
+                      type="number"
+                      min="0"
+                      max="360"
+                      value={editInstPaid}
+                      onChange={(e) => setEditInstPaid(e.target.value)}
+                      title="Parcelas pagas"
+                      className="col-span-1 sm:col-span-2 px-2 py-1.5 text-xs bg-rose-50 border border-rose-300 rounded-lg tabular-nums text-center"
+                    />
+                    <input
+                      type="number"
+                      min="1"
+                      max="31"
+                      value={editInstDueDay}
+                      onChange={(e) => setEditInstDueDay(e.target.value)}
+                      placeholder="Dia"
+                      title="Dia vencimento"
+                      className="col-span-1 sm:col-span-1 px-1.5 py-1.5 text-xs bg-rose-50 border border-rose-300 rounded-lg tabular-nums text-center"
+                    />
+                  </div>
+                  <div className="flex justify-end gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setEditingInstId(null)}
+                      className="px-2.5 py-1 text-[11px] text-slate-500 hover:bg-slate-100 rounded cursor-pointer"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-3 py-1 text-[11px] font-medium text-white bg-rose-600 rounded cursor-pointer"
+                    >
+                      Salvar
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <div
+                  key={item.id}
+                  className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p
+                        className={`text-sm font-semibold truncate ${
+                          isDone ? 'text-slate-400 line-through' : 'text-slate-900'
+                        }`}
+                      >
+                        {item.title}
+                      </p>
+                      {item.where && (
+                        <span className="text-[11px] text-slate-500">· {item.where}</span>
+                      )}
+                      {item.dueDay && (
+                        <span className="text-[11px] text-slate-400 tabular-nums">
+                          · Vence dia {String(item.dueDay).padStart(2, '0')}
+                        </span>
+                      )}
+                      {isDone && (
+                        <span className="text-[11px] font-medium text-emerald-700">· Quitada</span>
+                      )}
+                    </div>
+
+                    <div className="mt-1.5 flex items-center gap-3">
+                      <div className="flex-1 max-w-[220px] h-1.5 bg-rose-100/80 rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all duration-200 ${
+                            isDone ? 'bg-emerald-500' : 'bg-rose-600'
+                          }`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                      <span className="text-[11px] text-slate-500 tabular-nums">
+                        {item.paidInstallments}/{item.totalInstallments} pagas
+                        {!isDone ? ` · Faltam ${remainingCount}` : ''}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                    <div className="text-left sm:text-right tabular-nums">
+                      <p className="font-mono text-sm font-semibold text-slate-900">
+                        {formatBRL(item.installmentAmount)}
+                        <span className="text-[11px] font-normal text-slate-400">/mês</span>
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        {isDone ? 'Finalizada' : `Restam ${formatBRL(remainingValue)}`}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                      {item.paidInstallments > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => onUndoInstallmentPayment(item.id)}
+                          title="Desfazer 1 parcela paga"
+                          className="px-2 py-1 text-[11px] font-medium text-slate-500 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+                        >
+                          -1
+                        </button>
+                      )}
+                      {!isDone && (
+                        <button
+                          type="button"
+                          onClick={() => onPayNextInstallment(item.id)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer"
+                        >
+                          <Check className="w-3 h-3 stroke-[3]" />
+                          <span>Paguei 1</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingInstId(item.id);
+                          setEditInstTitle(item.title);
+                          setEditInstWhere(item.where ?? '');
+                          setEditInstAmount(String(item.installmentAmount));
+                          setEditInstTotal(String(item.totalInstallments));
+                          setEditInstPaid(String(item.paidInstallments));
+                          setEditInstDueDay(item.dueDay ? String(item.dueDay) : '');
+                        }}
+                        title={`Editar ${item.title}`}
+                        className="p-1.5 text-slate-400 hover:text-rose-700 rounded-lg cursor-pointer"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onDeleteInstallment(item.id)}
+                        title={`Apagar ${item.title}`}
+                        className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       {/* Row 3: Expenses Analytics & Add Expense | Full Expenses Statement */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">

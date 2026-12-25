@@ -31,6 +31,7 @@ import {
   HabitItem,
   HealthLog,
   HomeTaskItem,
+  InstallmentItem,
   JournalEntry,
   LifeOSState,
   MealItem,
@@ -100,6 +101,7 @@ function loadState(): LifeOSState {
       fixedBills: Array.isArray(parsed.fixedBills) ? parsed.fixedBills : fallback.fixedBills,
       balances: Array.isArray(parsed.balances) ? parsed.balances : fallback.balances,
       debts: Array.isArray(parsed.debts) ? parsed.debts : fallback.debts,
+      installments: Array.isArray(parsed.installments) ? parsed.installments : [],
       moods: parsed.moods && typeof parsed.moods === 'object' ? parsed.moods : fallback.moods,
       media: Array.isArray(parsed.media) ? parsed.media : fallback.media,
       goals: Array.isArray(parsed.goals) ? parsed.goals : fallback.goals,
@@ -916,6 +918,86 @@ export function useLifeOSStore() {
     }));
   }, []);
 
+  const addInstallment = useCallback((input: Omit<InstallmentItem, 'id'>) => {
+    const total = Math.max(1, Math.round(input.totalInstallments || 1));
+    const paid = Math.min(total, Math.max(0, Math.round(input.paidInstallments || 0)));
+    const newItem: InstallmentItem = {
+      id: `inst-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      title: input.title.trim(),
+      ...(input.where?.trim() ? { where: input.where.trim() } : {}),
+      installmentAmount: Number.isFinite(input.installmentAmount)
+        ? Math.max(0, Math.round(input.installmentAmount * 100) / 100)
+        : 0,
+      paidInstallments: paid,
+      totalInstallments: total,
+      ...(input.dueDay && input.dueDay >= 1 && input.dueDay <= 31
+        ? { dueDay: Math.round(input.dueDay) }
+        : {}),
+    };
+    setState((prev) => ({
+      ...prev,
+      installments: [newItem, ...(prev.installments ?? [])],
+    }));
+  }, []);
+
+  const updateInstallment = useCallback(
+    (id: string, patch: Partial<Omit<InstallmentItem, 'id'>>) => {
+      setState((prev) => ({
+        ...prev,
+        installments: (prev.installments ?? []).map((item) => {
+          if (item.id !== id) return item;
+          const total = Math.max(
+            1,
+            Math.round(patch.totalInstallments ?? item.totalInstallments)
+          );
+          const paid = Math.min(
+            total,
+            Math.max(0, Math.round(patch.paidInstallments ?? item.paidInstallments))
+          );
+          return {
+            ...item,
+            ...patch,
+            totalInstallments: total,
+            paidInstallments: paid,
+          };
+        }),
+      }));
+    },
+    []
+  );
+
+  const payNextInstallment = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      installments: (prev.installments ?? []).map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              paidInstallments: Math.min(item.totalInstallments, item.paidInstallments + 1),
+            }
+          : item
+      ),
+    }));
+  }, []);
+
+  const undoInstallmentPayment = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      installments: (prev.installments ?? []).map((item) =>
+        item.id === id
+          ? { ...item, paidInstallments: Math.max(0, item.paidInstallments - 1) }
+          : item
+      ),
+    }));
+  }, []);
+
+  const deleteInstallment = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      installments: (prev.installments ?? []).filter((item) => item.id !== id),
+    }));
+  }, []);
+
   const updateMediaProgress = useCallback((mediaId: string, newProgress: number) => {
     setState((prev) => ({
       ...prev,
@@ -1434,6 +1516,7 @@ export function useLifeOSStore() {
         fixedBills: Array.isArray(parsed.fixedBills) ? parsed.fixedBills : fallback.fixedBills,
         balances: Array.isArray(parsed.balances) ? parsed.balances : fallback.balances,
         debts: Array.isArray(parsed.debts) ? parsed.debts : fallback.debts,
+        installments: Array.isArray(parsed.installments) ? parsed.installments : [],
         moods: parsed.moods && typeof parsed.moods === 'object' ? parsed.moods : fallback.moods,
         media: Array.isArray(parsed.media) ? parsed.media : fallback.media,
         goals: Array.isArray(parsed.goals) ? parsed.goals : fallback.goals,
@@ -1492,6 +1575,11 @@ export function useLifeOSStore() {
     toggleDebtPaid,
     updateDebt,
     deleteDebt,
+    addInstallment,
+    updateInstallment,
+    payNextInstallment,
+    undoInstallmentPayment,
+    deleteInstallment,
     updateMediaProgress,
     addMedia,
     deleteMedia,

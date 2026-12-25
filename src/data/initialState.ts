@@ -265,6 +265,7 @@ export function createInitialState(): LifeOSState {
         paid: false,
       },
     ],
+    installments: [],
     moods: sampleMoods,
     media: [
       {

@@ -116,6 +116,16 @@ export interface DebtItem {
   paid: boolean;
 }
 
+export interface InstallmentItem {
+  id: string;
+  title: string;
+  where?: string;
+  installmentAmount: number;
+  paidInstallments: number;
+  totalInstallments: number;
+  dueDay?: number;
+}
+
 export type MediaType = 'Livro' | 'Série' | 'Filme';
 
 export type MediaStatus = 'Não iniciado' | 'Em andamento' | 'Finalizado';
@@ -301,6 +311,7 @@ export interface LifeOSState {
   fixedBills?: FixedBillItem[];
   balances?: BalanceAccountItem[];
   debts?: DebtItem[];
+  installments?: InstallmentItem[];
   moods: Record<string, MoodEntry>;
   media: MediaItem[];
   goals: GoalItem[];

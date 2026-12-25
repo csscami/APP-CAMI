@@ -68,6 +68,11 @@ export default function App() {
     toggleDebtPaid,
     updateDebt,
     deleteDebt,
+    addInstallment,
+    updateInstallment,
+    payNextInstallment,
+    undoInstallmentPayment,
+    deleteInstallment,
     updateMediaProgress,
     addMedia,
     deleteMedia,
@@ -366,6 +371,7 @@ export default function App() {
             fixedBills={state.fixedBills ?? []}
             balances={state.balances ?? []}
             debts={state.debts ?? []}
+            installments={state.installments ?? []}
             monthlyBudget={state.profile.monthlyBudget}
             todayISO={todayISO}
             onUpdateBudget={(monthlyBudget) => updateProfile({ monthlyBudget })}
@@ -383,6 +389,11 @@ export default function App() {
             onToggleDebtPaid={toggleDebtPaid}
             onUpdateDebt={updateDebt}
             onDeleteDebt={deleteDebt}
+            onAddInstallment={addInstallment}
+            onUpdateInstallment={updateInstallment}
+            onPayNextInstallment={payNextInstallment}
+            onUndoInstallmentPayment={undoInstallmentPayment}
+            onDeleteInstallment={deleteInstallment}
           />
         )}
 
