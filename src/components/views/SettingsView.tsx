@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -13,6 +13,7 @@ import {
 import { User } from 'firebase/auth';
 import { UserProfile } from '../../types/lifeos';
 import { SyncStatus } from '../../hooks/useLifeOSStore';
+import { parseCurrencyInput } from '../../utils/formatters';
 
 interface SettingsViewProps {
   profile: UserProfile;
@@ -47,6 +48,29 @@ export function SettingsView({
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
+
+  const [nameDraft, setNameDraft] = useState(profile.name);
+  const [panelNameDraft, setPanelNameDraft] = useState(profile.panelName ?? 'Cami');
+  const [stepsDraft, setStepsDraft] = useState(String(profile.stepsGoal));
+  const [sleepDraft, setSleepDraft] = useState(String(profile.sleepGoal));
+  const [caloriesDraft, setCaloriesDraft] = useState(String(profile.caloriesGoal));
+  const [budgetDraft, setBudgetDraft] = useState(String(profile.monthlyBudget));
+
+  useEffect(() => {
+    setNameDraft(profile.name);
+    setPanelNameDraft(profile.panelName ?? 'Cami');
+    setStepsDraft(String(profile.stepsGoal));
+    setSleepDraft(String(profile.sleepGoal));
+    setCaloriesDraft(String(profile.caloriesGoal));
+    setBudgetDraft(String(profile.monthlyBudget));
+  }, [
+    profile.name,
+    profile.panelName,
+    profile.stepsGoal,
+    profile.sleepGoal,
+    profile.caloriesGoal,
+    profile.monthlyBudget,
+  ]);
 
   const handleGoogleLogin = async () => {
     setAuthBusy(true);
@@ -172,10 +196,16 @@ export function SettingsView({
                   </p>
                 </div>
               ) : (
-                <p className="text-sm text-slate-500 mt-1 max-w-xl leading-relaxed">
-                  Entre com sua conta Google aqui e no celular para manter hábitos, finanças,
-                  compras, estudos, agenda e metas sempre atualizados nos dois aparelhos.
-                </p>
+                <div className="mt-1 space-y-1.5 max-w-xl">
+                  <p className="text-sm text-slate-500 leading-relaxed">
+                    Entre com sua conta Google aqui e no celular para manter hábitos, finanças,
+                    compras, estudos, agenda e metas sempre atualizados nos dois aparelhos.
+                  </p>
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    No celular, abra o link direto no Safari ou Chrome (fora do WhatsApp) e permita
+                    pop-ups quando solicitado.
+                  </p>
+                </div>
               )}
             </div>
           </div>
@@ -230,14 +260,56 @@ export function SettingsView({
             Perfil e metas pessoais
           </h2>
 
-          <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Seu nome</label>
-            <input
-              type="text"
-              value={profile.name}
-              onChange={(e) => onUpdateProfile({ name: e.target.value })}
-              className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">
+                Nome do painel (topo)
+              </label>
+              <input
+                type="text"
+                value={panelNameDraft}
+                onChange={(e) => {
+                  setPanelNameDraft(e.target.value);
+                  const trimmed = e.target.value.trim();
+                  if (trimmed) {
+                    onUpdateProfile({ panelName: trimmed });
+                  }
+                }}
+                onBlur={() => {
+                  const trimmed = panelNameDraft.trim();
+                  const safe = trimmed || profile.panelName || 'Cami';
+                  setPanelNameDraft(safe);
+                  onUpdateProfile({ panelName: safe });
+                }}
+                placeholder="Ex: Cami"
+                className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">
+                Seu nome (saudação)
+              </label>
+              <input
+                type="text"
+                value={nameDraft}
+                onChange={(e) => {
+                  setNameDraft(e.target.value);
+                  const trimmed = e.target.value.trim();
+                  if (trimmed) {
+                    onUpdateProfile({ name: trimmed });
+                  }
+                }}
+                onBlur={() => {
+                  const trimmed = nameDraft.trim();
+                  const safe = trimmed || profile.name || 'Camille';
+                  setNameDraft(safe);
+                  onUpdateProfile({ name: safe });
+                }}
+                placeholder="Ex: Camille"
+                className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl"
+              />
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -247,12 +319,22 @@ export function SettingsView({
               </label>
               <input
                 type="number"
-                min={1000}
+                min={500}
                 step={500}
-                value={profile.stepsGoal}
-                onChange={(e) =>
-                  onUpdateProfile({ stepsGoal: Math.max(500, Number(e.target.value) || 8000) })
-                }
+                value={stepsDraft}
+                onChange={(e) => {
+                  setStepsDraft(e.target.value);
+                  const num = Number(e.target.value);
+                  if (Number.isFinite(num) && num >= 500) {
+                    onUpdateProfile({ stepsGoal: Math.round(num) });
+                  }
+                }}
+                onBlur={() => {
+                  const num = Number(stepsDraft);
+                  const safe = Number.isFinite(num) && num >= 500 ? Math.round(num) : profile.stepsGoal;
+                  setStepsDraft(String(safe));
+                  onUpdateProfile({ stepsGoal: safe });
+                }}
                 className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl tabular-nums"
               />
             </div>
@@ -266,10 +348,21 @@ export function SettingsView({
                 min={4}
                 max={14}
                 step={0.5}
-                value={profile.sleepGoal}
-                onChange={(e) =>
-                  onUpdateProfile({ sleepGoal: Math.max(4, Number(e.target.value) || 8) })
-                }
+                value={sleepDraft}
+                onChange={(e) => {
+                  setSleepDraft(e.target.value);
+                  const num = Number(e.target.value);
+                  if (Number.isFinite(num) && num >= 4 && num <= 14) {
+                    onUpdateProfile({ sleepGoal: num });
+                  }
+                }}
+                onBlur={() => {
+                  const num = Number(sleepDraft);
+                  const safe =
+                    Number.isFinite(num) && num >= 4 && num <= 14 ? num : profile.sleepGoal;
+                  setSleepDraft(String(safe));
+                  onUpdateProfile({ sleepGoal: safe });
+                }}
                 className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl tabular-nums"
               />
             </div>
@@ -284,10 +377,21 @@ export function SettingsView({
                 type="number"
                 min={800}
                 step={100}
-                value={profile.caloriesGoal}
-                onChange={(e) =>
-                  onUpdateProfile({ caloriesGoal: Math.max(800, Number(e.target.value) || 2100) })
-                }
+                value={caloriesDraft}
+                onChange={(e) => {
+                  setCaloriesDraft(e.target.value);
+                  const num = Number(e.target.value);
+                  if (Number.isFinite(num) && num >= 800) {
+                    onUpdateProfile({ caloriesGoal: Math.round(num) });
+                  }
+                }}
+                onBlur={() => {
+                  const num = Number(caloriesDraft);
+                  const safe =
+                    Number.isFinite(num) && num >= 800 ? Math.round(num) : profile.caloriesGoal;
+                  setCaloriesDraft(String(safe));
+                  onUpdateProfile({ caloriesGoal: safe });
+                }}
                 className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl tabular-nums"
               />
             </div>
@@ -297,13 +401,22 @@ export function SettingsView({
                 Orçamento mensal (R$)
               </label>
               <input
-                type="number"
-                min={100}
-                step={100}
-                value={profile.monthlyBudget}
-                onChange={(e) =>
-                  onUpdateProfile({ monthlyBudget: Math.max(100, Number(e.target.value) || 4500) })
-                }
+                type="text"
+                inputMode="decimal"
+                value={budgetDraft}
+                onChange={(e) => {
+                  setBudgetDraft(e.target.value);
+                  const parsed = parseCurrencyInput(e.target.value);
+                  if (parsed !== null && parsed >= 10) {
+                    onUpdateProfile({ monthlyBudget: parsed });
+                  }
+                }}
+                onBlur={() => {
+                  const parsed = parseCurrencyInput(budgetDraft);
+                  const safe = parsed !== null && parsed >= 10 ? parsed : profile.monthlyBudget;
+                  setBudgetDraft(String(safe));
+                  onUpdateProfile({ monthlyBudget: safe });
+                }}
                 className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl tabular-nums"
               />
             </div>

@@ -11,12 +11,13 @@ import {
   Wallet,
 } from 'lucide-react';
 import { HabitItem } from '../../types/lifeos';
-import { formatDateISO } from '../../data/initialState';
+import { addDaysISO, formatDateISO } from '../../data/initialState';
 import { HABIT_ICONS } from '../../utils/habitMeta';
 import { QuickModalType } from '../QuickModals';
 
 interface HabitsCardProps {
   habits: HabitItem[];
+  todayISO?: string;
   onToggleHabit: (habitId: string) => void;
   onOpenQuickModal: (type: QuickModalType) => void;
   onOpenHabitManager: (editHabitId?: string) => void;
@@ -25,6 +26,7 @@ interface HabitsCardProps {
 
 export function HabitsCard({
   habits,
+  todayISO: todayProp,
   onToggleHabit,
   onOpenQuickModal,
   onOpenHabitManager,
@@ -32,7 +34,8 @@ export function HabitsCard({
 }: HabitsCardProps) {
   const [editMode, setEditMode] = useState(false);
 
-  const todayISO = formatDateISO(new Date());
+  const todayISO = todayProp ?? formatDateISO(new Date());
+  const sevenDaysAgoISO = addDaysISO(new Date(`${todayISO}T12:00:00`), -6);
   const doneCount = habits.filter((h) => h.completedDates.includes(todayISO)).length;
 
   const radius = 25;
@@ -87,10 +90,12 @@ export function HabitsCard({
           {habits.map((habit) => {
             const isDone = habit.completedDates.includes(todayISO);
             const Icon = HABIT_ICONS[habit.icon] ?? Droplets;
-            const weeklyCount = Math.min(habit.targetDaysPerWeek, habit.completedDates.length);
+            const weeklyCount = habit.completedDates.filter(
+              (d) => d >= sevenDaysAgoISO && d <= todayISO
+            ).length;
             const pct = isDone
-              ? Math.max(0.75, weeklyCount / Math.max(1, habit.targetDaysPerWeek))
-              : Math.min(0.6, weeklyCount / Math.max(1, habit.targetDaysPerWeek));
+              ? Math.max(0.75, Math.min(1, weeklyCount / Math.max(1, habit.targetDaysPerWeek)))
+              : Math.min(0.55, weeklyCount / Math.max(1, habit.targetDaysPerWeek));
             const dashOffset = circumference * (1 - pct);
 
             return (

@@ -9,6 +9,27 @@ export function formatBRL(value: number): string {
   });
 }
 
+export function parseCurrencyInput(raw: string): number | null {
+  const cleaned = raw.replace(/[^\d.,]/g, '').trim();
+  if (!cleaned) return null;
+
+  let normalized = cleaned;
+  if (cleaned.includes(',') && cleaned.includes('.')) {
+    // Ex: 4.500,50 -> 4500.50
+    normalized = cleaned.replace(/\./g, '').replace(',', '.');
+  } else if (cleaned.includes(',')) {
+    // Ex: 4500,50 -> 4500.50
+    normalized = cleaned.replace(',', '.');
+  } else if (/^\d{1,3}(\.\d{3})+$/.test(cleaned)) {
+    // Ex: 5.000 -> 5000
+    normalized = cleaned.replace(/\./g, '');
+  }
+
+  const val = Number(normalized);
+  if (!Number.isFinite(val) || val <= 0) return null;
+  return Math.round(val * 100) / 100;
+}
+
 export function formatShortDatePT(isoDate: string): string {
   const [y, m, d] = isoDate.split('-').map(Number);
   if (!y || !m || !d) return isoDate;

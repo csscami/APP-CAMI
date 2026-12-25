@@ -9,6 +9,7 @@ export type NavTab =
   | 'Finanças'
   | 'Casa'
   | 'Diário'
+  | 'Brisa'
   | 'Estudos'
   | 'Carreira'
   | 'Entretenimento'
@@ -25,6 +26,7 @@ export const NAV_TABS: NavTab[] = [
   'Finanças',
   'Casa',
   'Diário',
+  'Brisa',
   'Estudos',
   'Carreira',
   'Entretenimento',
@@ -42,6 +44,14 @@ export interface TaskItem {
   deadline: TaskDeadline;
   category: string;
   createdAt: string;
+}
+
+export interface ReminderItem {
+  id: string;
+  text: string;
+  done: boolean;
+  pinned?: boolean;
+  createdAt: string; // YYYY-MM-DD
 }
 
 export type HabitIconKey =
@@ -110,6 +120,13 @@ export type MediaType = 'Livro' | 'Série' | 'Filme';
 
 export type MediaStatus = 'Não iniciado' | 'Em andamento' | 'Finalizado';
 
+export interface MediaComment {
+  id: string;
+  text: string;
+  date: string; // YYYY-MM-DD
+  progressRef?: number;
+}
+
 export interface MediaItem {
   id: string;
   type: MediaType;
@@ -120,6 +137,9 @@ export interface MediaItem {
   totalProgress: number;
   unitLabel: string; // 'págs' | 'eps' | 'min'
   status: MediaStatus | 'Concluído' | 'Na fila';
+  rating?: number; // 1..5
+  comments?: MediaComment[];
+  wishlistNote?: string;
 }
 
 export interface GoalItem {
@@ -128,6 +148,7 @@ export interface GoalItem {
   category: string;
   progress: number; // 0 to 100
   nextAction: string;
+  nextActionDone?: boolean;
   targetDate: string;
   milestones: { id: string; label: string; done: boolean }[];
 }
@@ -222,8 +243,18 @@ export interface CareerItem {
   dueDate: string;
 }
 
+export interface HealthLog {
+  date: string; // YYYY-MM-DD
+  steps: number;
+  sleepHours: number;
+  waterGlasses: number;
+  energyLevel?: 1 | 2 | 3 | 4 | 5;
+  note?: string;
+}
+
 export interface UserProfile {
   name: string;
+  panelName?: string;
   stepsToday: number;
   stepsGoal: number;
   sleepHours: number;
@@ -234,10 +265,38 @@ export interface UserProfile {
   monthlyBudget: number;
 }
 
+export type BrisaSessionType = 'Baseado' | 'Bong' | 'Pipe' | 'Vaporizador' | 'Comestível';
+
+export interface BrisaSessionItem {
+  id: string;
+  date: string; // YYYY-MM-DD
+  time: string; // HH:MM
+  type: BrisaSessionType;
+  grams: number;
+  material: string;
+  effects: string[];
+  favorite?: boolean;
+  notes?: string;
+}
+
+export interface BrisaPurchaseItem {
+  id: string;
+  date: string; // YYYY-MM-DD
+  time: string; // HH:MM
+  title?: string;
+  material: string;
+  grams: number;
+  price: number;
+  favorite?: boolean;
+  notes?: string;
+}
+
 export interface LifeOSState {
   profile: UserProfile;
+  healthLogs?: HealthLog[];
   habits: HabitItem[];
   tasks: TaskItem[];
+  reminders?: ReminderItem[];
   expenses: ExpenseItem[];
   fixedBills?: FixedBillItem[];
   balances?: BalanceAccountItem[];
@@ -254,4 +313,6 @@ export interface LifeOSState {
   studies: StudyItem[];
   studySessions?: StudySession[];
   career: CareerItem[];
+  brisaSessions?: BrisaSessionItem[];
+  brisaPurchases?: BrisaPurchaseItem[];
 }

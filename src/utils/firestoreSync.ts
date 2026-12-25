@@ -15,6 +15,7 @@ export const SECTION_KEYS = [
   'home',
   'studies',
   'career',
+  'brisa',
 ] as const;
 
 export type SectionKey = (typeof SECTION_KEYS)[number];
@@ -37,11 +38,37 @@ export function stripUndefined<T>(value: T): T {
   return value;
 }
 
+export function stableStringify(value: unknown): string {
+  const normalize = (v: unknown): unknown => {
+    if (Array.isArray(v)) {
+      return v.map(normalize);
+    }
+    if (v !== null && typeof v === 'object') {
+      const sorted: Record<string, unknown> = {};
+      for (const k of Object.keys(v as Record<string, unknown>).sort()) {
+        const entry = (v as Record<string, unknown>)[k];
+        if (entry !== undefined) {
+          sorted[k] = normalize(entry);
+        }
+      }
+      return sorted;
+    }
+    return v;
+  };
+  return JSON.stringify(normalize(value));
+}
+
 export function extractSectionPayloads(state: LifeOSState): Record<SectionKey, Record<string, unknown>> {
   return {
-    profile: stripUndefined({ profile: state.profile }),
+    profile: stripUndefined({
+      profile: state.profile,
+      healthLogs: state.healthLogs ?? [],
+    }),
     habits: stripUndefined({ items: state.habits }),
-    tasks: stripUndefined({ items: state.tasks }),
+    tasks: stripUndefined({
+      items: state.tasks,
+      reminders: state.reminders ?? [],
+    }),
     finances: stripUndefined({
       expenses: state.expenses,
       fixedBills: state.fixedBills ?? [],
@@ -64,6 +91,10 @@ export function extractSectionPayloads(state: LifeOSState): Record<SectionKey, R
       studySessions: state.studySessions ?? [],
     }),
     career: stripUndefined({ items: state.career }),
+    brisa: stripUndefined({
+      sessions: state.brisaSessions ?? [],
+      purchases: state.brisaPurchases ?? [],
+    }),
   };
 }
 
@@ -74,17 +105,25 @@ export function applySectionPayload(
 ): LifeOSState {
   switch (key) {
     case 'profile':
-      if (payload.profile && typeof payload.profile === 'object') {
-        return {
-          ...prev,
-          profile: { ...prev.profile, ...(payload.profile as LifeOSState['profile']) },
-        };
-      }
-      return prev;
+      return {
+        ...prev,
+        ...(payload.profile && typeof payload.profile === 'object'
+          ? { profile: { ...prev.profile, ...(payload.profile as LifeOSState['profile']) } }
+          : {}),
+        ...(Array.isArray(payload.healthLogs)
+          ? { healthLogs: payload.healthLogs as LifeOSState['healthLogs'] }
+          : {}),
+      };
     case 'habits':
       return Array.isArray(payload.items) ? { ...prev, habits: payload.items as LifeOSState['habits'] } : prev;
     case 'tasks':
-      return Array.isArray(payload.items) ? { ...prev, tasks: payload.items as LifeOSState['tasks'] } : prev;
+      return {
+        ...prev,
+        ...(Array.isArray(payload.items) ? { tasks: payload.items as LifeOSState['tasks'] } : {}),
+        ...(Array.isArray(payload.reminders)
+          ? { reminders: payload.reminders as LifeOSState['reminders'] }
+          : {}),
+      };
     case 'finances':
       return {
         ...prev,
@@ -135,6 +174,16 @@ export function applySectionPayload(
       };
     case 'career':
       return Array.isArray(payload.items) ? { ...prev, career: payload.items as LifeOSState['career'] } : prev;
+    case 'brisa':
+      return {
+        ...prev,
+        ...(Array.isArray(payload.sessions)
+          ? { brisaSessions: payload.sessions as LifeOSState['brisaSessions'] }
+          : {}),
+        ...(Array.isArray(payload.purchases)
+          ? { brisaPurchases: payload.purchases as LifeOSState['brisaPurchases'] }
+          : {}),
+      };
     default:
       return prev;
   }

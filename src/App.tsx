@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
+import { AlertCircle, X } from 'lucide-react';
 import { NavTab } from './types/lifeos';
-import { formatDateISO } from './data/initialState';
 import { useLifeOSStore } from './hooks/useLifeOSStore';
+import { useCurrentDateISO } from './hooks/useCurrentDateISO';
 import { TopNav } from './components/TopNav';
 import { QuickModals, QuickModalType } from './components/QuickModals';
 import { HabitManagerModal } from './components/HabitManagerModal';
@@ -10,6 +11,8 @@ import { HabitsCard } from './components/bento/HabitsCard';
 import { MoodCalendarCard } from './components/bento/MoodCalendarCard';
 import { ExpensesCard } from './components/bento/ExpensesCard';
 import { TasksCard } from './components/bento/TasksCard';
+import { RemindersCard } from './components/bento/RemindersCard';
+import { BrisaCard } from './components/bento/BrisaCard';
 import { MediaCard } from './components/bento/MediaCard';
 import { GoalsCard } from './components/bento/GoalsCard';
 import { WeeklyAgendaCard } from './components/bento/WeeklyAgendaCard';
@@ -20,11 +23,8 @@ import { FitnessView } from './components/views/FitnessView';
 import { NutricaoView } from './components/views/NutricaoView';
 import { CasaView } from './components/views/FinanceAndHomeViews';
 import { FinancasView } from './components/views/FinancasView';
-import {
-  DiarioView,
-  CarreiraView,
-  EntretenimentoView,
-} from './components/views/GrowthAndMediaViews';
+import { DiarioView, CarreiraView, EntretenimentoView } from './components/views/GrowthAndMediaViews';
+import { BrisaView } from './components/views/BrisaView';
 import { EstudosView } from './components/views/EstudosView';
 import { SettingsView } from './components/views/SettingsView';
 
@@ -39,6 +39,8 @@ export default function App() {
   const {
     state,
     updateProfile,
+    upsertHealthLog,
+    clearHealthLog,
     toggleHabitToday,
     addHabit,
     updateHabit,
@@ -47,6 +49,11 @@ export default function App() {
     addTask,
     toggleTask,
     deleteTask,
+    addReminder,
+    toggleReminder,
+    togglePinReminder,
+    deleteReminder,
+    clearDoneReminders,
     addExpense,
     deleteExpense,
     updateExpense,
@@ -64,6 +71,9 @@ export default function App() {
     updateMediaProgress,
     addMedia,
     deleteMedia,
+    addMediaComment,
+    deleteMediaComment,
+    updateMediaRating,
     updateGoal,
     toggleGoalMilestone,
     addGoal,
@@ -98,20 +108,32 @@ export default function App() {
     toggleStudySession,
     deleteStudySession,
     addCareerItem,
+    updateCareerItem,
     updateCareerStatus,
+    deleteCareerItem,
+    addBrisaSession,
+    updateBrisaSession,
+    toggleBrisaSessionFavorite,
+    deleteBrisaSession,
+    addBrisaPurchase,
+    updateBrisaPurchase,
+    toggleBrisaPurchaseFavorite,
+    deleteBrisaPurchase,
     exportBackupJSON,
     importBackupJSON,
     resetToDefault,
     user,
     authReady,
+    authBusy,
     syncStatus,
     syncError,
+    clearSyncError,
     signInWithGoogle,
     signOutCloud,
     pushLocalStateToCloud,
   } = useLifeOSStore();
 
-  const todayISO = formatDateISO(new Date());
+  const todayISO = useCurrentDateISO();
   const eventsTodayCount = state.events.filter((e) => e.date === todayISO).length;
   const pendingTasksCount = state.tasks.filter((t) => !t.completed).length;
   const habitsDoneToday = state.habits.filter((h) => h.completedDates.includes(todayISO)).length;
@@ -132,12 +154,42 @@ export default function App() {
       <TopNav
         activeTab={activeTab}
         onSelectTab={setActiveTab}
+        panelName={state.profile.panelName}
         user={user}
         syncStatus={syncStatus}
+        authBusy={authBusy}
         onSignInGoogle={() => void signInWithGoogle()}
       />
 
       <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {syncError && activeTab !== 'Ajustes' && (
+          <div
+            role="alert"
+            className="mb-5 flex items-start justify-between gap-3 px-4 py-3 rounded-2xl border bg-rose-50 border-rose-200 text-sm text-rose-950"
+          >
+            <div className="flex items-start gap-2.5">
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <p>{syncError}</p>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('Ajustes')}
+                  className="text-xs font-semibold text-rose-700 underline underline-offset-2 hover:text-rose-800 cursor-pointer"
+                >
+                  Abrir Ajustes de sincronização
+                </button>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={clearSyncError}
+              aria-label="Fechar aviso"
+              className="p-1 text-rose-500 hover:text-rose-800 rounded-lg cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
         {activeTab === 'Início' && (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 items-start">
             {/* Coluna Esquerda: Boas-vindas, Entretenimento e Gastos */}
@@ -160,8 +212,10 @@ export default function App() {
               <ExpensesCard
                 expenses={state.expenses}
                 monthlyBudget={state.profile.monthlyBudget}
+                todayISO={todayISO}
                 onUpdateBudget={(monthlyBudget) => updateProfile({ monthlyBudget })}
                 onOpenAddExpense={() => setQuickModal('expense')}
+                onOpenFinances={() => setActiveTab('Finanças')}
               />
             </div>
 
@@ -169,7 +223,8 @@ export default function App() {
             <div className="flex flex-col gap-5">
               <HabitsCard
                 habits={state.habits}
-                onToggleHabit={(id) => toggleHabitToday(id)}
+                todayISO={todayISO}
+                onToggleHabit={(id) => toggleHabitToday(id, todayISO)}
                 onOpenQuickModal={(type) => {
                   setDefaultEventDate(undefined);
                   setQuickModal(type);
@@ -208,6 +263,28 @@ export default function App() {
                 onToggleEvent={toggleEventCompleted}
                 onDeleteEvent={deleteEvent}
                 onOpenAddBlock={openAddBlockForDate}
+              />
+
+              <RemindersCard
+                reminders={state.reminders ?? []}
+                onAddReminder={addReminder}
+                onToggleReminder={toggleReminder}
+                onTogglePinReminder={togglePinReminder}
+                onDeleteReminder={deleteReminder}
+                onClearDoneReminders={clearDoneReminders}
+                className="md:col-span-2 xl:col-span-1"
+              />
+
+              <BrisaCard
+                sessions={state.brisaSessions ?? []}
+                purchases={state.brisaPurchases ?? []}
+                todayISO={todayISO}
+                onAddSession={addBrisaSession}
+                onAddPurchase={addBrisaPurchase}
+                onToggleSessionFavorite={toggleBrisaSessionFavorite}
+                onTogglePurchaseFavorite={toggleBrisaPurchaseFavorite}
+                onOpenBrisaTab={() => setActiveTab('Brisa')}
+                className="md:col-span-2 xl:col-span-1"
               />
             </div>
           </div>
@@ -248,9 +325,14 @@ export default function App() {
         {activeTab === 'Saúde' && (
           <SaudeView
             profile={state.profile}
+            healthLogs={state.healthLogs ?? []}
             habits={state.habits}
+            workouts={state.workouts}
+            todayISO={todayISO}
             onUpdateProfile={updateProfile}
-            onToggleHabit={(id) => toggleHabitToday(id)}
+            onUpsertHealthLog={upsertHealthLog}
+            onClearHealthLog={clearHealthLog}
+            onToggleHabit={(id) => toggleHabitToday(id, todayISO)}
             onOpenHabitManager={openHabitManager}
             onDeleteHabit={deleteHabit}
           />
@@ -285,6 +367,7 @@ export default function App() {
             balances={state.balances ?? []}
             debts={state.debts ?? []}
             monthlyBudget={state.profile.monthlyBudget}
+            todayISO={todayISO}
             onUpdateBudget={(monthlyBudget) => updateProfile({ monthlyBudget })}
             onAddExpense={addExpense}
             onUpdateExpense={updateExpense}
@@ -327,6 +410,22 @@ export default function App() {
           />
         )}
 
+        {activeTab === 'Brisa' && (
+          <BrisaView
+            sessions={state.brisaSessions ?? []}
+            purchases={state.brisaPurchases ?? []}
+            todayISO={todayISO}
+            onAddSession={addBrisaSession}
+            onUpdateSession={updateBrisaSession}
+            onToggleSessionFavorite={toggleBrisaSessionFavorite}
+            onDeleteSession={deleteBrisaSession}
+            onAddPurchase={addBrisaPurchase}
+            onUpdatePurchase={updateBrisaPurchase}
+            onTogglePurchaseFavorite={toggleBrisaPurchaseFavorite}
+            onDeletePurchase={deleteBrisaPurchase}
+          />
+        )}
+
         {activeTab === 'Estudos' && (
           <EstudosView
             studies={state.studies}
@@ -345,7 +444,9 @@ export default function App() {
           <CarreiraView
             items={state.career}
             onAddCareer={addCareerItem}
+            onUpdateCareer={updateCareerItem}
             onUpdateStatus={updateCareerStatus}
+            onDeleteCareer={deleteCareerItem}
           />
         )}
 
@@ -355,6 +456,9 @@ export default function App() {
             onUpdateProgress={updateMediaProgress}
             onAddMedia={addMedia}
             onDeleteMedia={deleteMedia}
+            onAddMediaComment={addMediaComment}
+            onDeleteMediaComment={deleteMediaComment}
+            onUpdateMediaRating={updateMediaRating}
           />
         )}
 

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Check, Plus, Trash2 } from 'lucide-react';
 import { TaskDeadline, TaskItem, TaskPriority } from '../../types/lifeos';
 
@@ -29,8 +29,28 @@ export function TasksCard({
   onOpenAddTask,
 }: TasksCardProps) {
   const [filter, setFilter] = useState<'Hoje' | 'Todas'>('Hoje');
+  const prevTopTaskIdRef = useRef<string | undefined>(tasks[0]?.id);
+  const prevTasksCountRef = useRef<number>(tasks.length);
+
+  // If the user just added a task whose deadline isn't Hoje/Atrasada, switch to Todas so it's immediately visible
+  useEffect(() => {
+    const newTop = tasks[0];
+    if (
+      tasks.length > prevTasksCountRef.current &&
+      newTop &&
+      newTop.id !== prevTopTaskIdRef.current &&
+      filter === 'Hoje' &&
+      newTop.deadline !== 'Hoje' &&
+      newTop.deadline !== 'Atrasada'
+    ) {
+      setFilter('Todas');
+    }
+    prevTopTaskIdRef.current = newTop?.id;
+    prevTasksCountRef.current = tasks.length;
+  }, [tasks, filter]);
 
   const pendingCount = tasks.filter((t) => !t.completed).length;
+  const todayCount = tasks.filter((t) => t.deadline === 'Hoje' || t.deadline === 'Atrasada').length;
 
   const visibleTasks = tasks.filter((t) => {
     if (filter === 'Hoje') {
@@ -74,18 +94,19 @@ export function TasksCard({
             <div className="inline-flex items-center p-1 bg-rose-50/90 rounded-xl border border-rose-100">
               {(['Hoje', 'Todas'] as const).map((tab) => {
                 const active = filter === tab;
+                const count = tab === 'Hoje' ? todayCount : tasks.length;
                 return (
                   <button
                     key={tab}
                     type="button"
                     onClick={() => setFilter(tab)}
-                    className={`px-3 py-1 text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`px-3 py-1 text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
                       active
                         ? 'bg-white text-rose-950 shadow-sm'
                         : 'text-rose-900/60 hover:text-rose-950'
                     }`}
                   >
-                    {tab}
+                    {tab} ({count})
                   </button>
                 );
               })}

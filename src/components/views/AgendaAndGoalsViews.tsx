@@ -316,8 +316,12 @@ export function TarefasView({
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
-    onAddTask({ title: title.trim(), priority, deadline, category });
+    const trimmed = title.trim();
+    onAddTask({ title: trimmed, priority, deadline, category: category.trim() || 'Pessoal' });
     setTitle('');
+    if (statusFilter === 'Concluídas') setStatusFilter('Todas');
+    if (priorityFilter !== 'Todas' && priorityFilter !== priority) setPriorityFilter('Todas');
+    if (search.trim() && !trimmed.toLowerCase().includes(search.toLowerCase())) setSearch('');
   };
 
   return (

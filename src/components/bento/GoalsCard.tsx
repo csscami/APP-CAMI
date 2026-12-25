@@ -84,7 +84,12 @@ export function GoalsCard({ goals, onUpdateGoal, onToggleMilestone }: GoalsCardP
                     {/* Next Action Editable Field */}
                     <div>
                       <div className="flex items-center justify-between text-[11px] font-medium text-slate-400 mb-1">
-                        <span>Próxima ação</span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <span>Próxima ação</span>
+                          {goal.nextActionDone && (
+                            <span className="text-emerald-700 font-semibold">· Concluída</span>
+                          )}
+                        </span>
                         <span>Prazo: {goal.targetDate}</span>
                       </div>
 
@@ -92,8 +97,12 @@ export function GoalsCard({ goals, onUpdateGoal, onToggleMilestone }: GoalsCardP
                         <form
                           onSubmit={(e) => {
                             e.preventDefault();
-                            if (actionDraft.trim()) {
-                              onUpdateGoal(goal.id, { nextAction: actionDraft.trim() });
+                            const trimmed = actionDraft.trim();
+                            if (trimmed) {
+                              onUpdateGoal(goal.id, {
+                                nextAction: trimmed,
+                                ...(trimmed !== goal.nextAction ? { nextActionDone: false } : {}),
+                              });
                             }
                             setEditingActionId(null);
                           }}
@@ -114,17 +123,45 @@ export function GoalsCard({ goals, onUpdateGoal, onToggleMilestone }: GoalsCardP
                           </button>
                         </form>
                       ) : (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActionDraft(goal.nextAction);
-                            setEditingActionId(goal.id);
-                          }}
-                          title="Clique para editar próxima ação"
-                          className="w-full text-left px-2.5 py-2 rounded-lg bg-rose-50/60 hover:bg-rose-100/70 text-xs text-slate-700 transition-colors cursor-pointer"
-                        >
-                          {goal.nextAction || 'Definir próxima ação...'}
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            role="checkbox"
+                            aria-checked={Boolean(goal.nextActionDone)}
+                            aria-label={
+                              goal.nextActionDone
+                                ? `Desmarcar próxima ação de ${goal.title}`
+                                : `Marcar próxima ação de ${goal.title} como concluída`
+                            }
+                            title={goal.nextActionDone ? 'Desmarcar' : 'Marcar como concluída'}
+                            disabled={!goal.nextAction.trim()}
+                            onClick={() =>
+                              onUpdateGoal(goal.id, { nextActionDone: !goal.nextActionDone })
+                            }
+                            className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
+                              goal.nextActionDone
+                                ? 'bg-emerald-600 border-emerald-600 text-white'
+                                : 'bg-white border-rose-300 hover:border-rose-600 text-transparent'
+                            }`}
+                          >
+                            <Check className="w-3 h-3 stroke-[2.5]" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActionDraft(goal.nextAction);
+                              setEditingActionId(goal.id);
+                            }}
+                            title="Clique para editar próxima ação"
+                            className={`flex-1 min-w-0 text-left px-2.5 py-2 rounded-lg text-xs transition-colors cursor-pointer ${
+                              goal.nextActionDone
+                                ? 'bg-emerald-50/60 hover:bg-emerald-50 text-slate-400 line-through'
+                                : 'bg-rose-50/60 hover:bg-rose-100/70 text-slate-700'
+                            }`}
+                          >
+                            {goal.nextAction || 'Definir próxima ação...'}
+                          </button>
+                        </div>
                       )}
                     </div>
 

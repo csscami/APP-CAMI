@@ -90,6 +90,12 @@ export function QuickModals({
   }, [defaultEventDate]);
 
   useEffect(() => {
+    if (modalType === 'expense') {
+      setExpDate(formatDateISO(new Date()));
+    }
+  }, [modalType]);
+
+  useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -142,10 +148,10 @@ export function QuickModals({
     const numeric = parseFloat(expAmount.replace(',', '.'));
     if (!expDesc.trim() || isNaN(numeric) || numeric <= 0) return;
     onAddExpense({
-      description: expDesc,
+      description: expDesc.trim(),
       amount: numeric,
       category: expCat,
-      date: expDate,
+      date: expDate?.trim() || formatDateISO(new Date()),
     });
     setExpDesc('');
     setExpAmount('');

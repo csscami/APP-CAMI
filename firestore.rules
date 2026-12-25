@@ -45,7 +45,8 @@ service cloud.firestore {
         'meals',
         'home',
         'studies',
-        'career'
+        'career',
+        'brisa'
       ];
     }
 

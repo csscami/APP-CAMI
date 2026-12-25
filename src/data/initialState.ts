@@ -44,22 +44,31 @@ export function createInitialState(): LifeOSState {
   return {
     profile: {
       name: 'Camille',
-      stepsToday: 6420,
+      panelName: 'Cami',
+      stepsToday: 0,
       stepsGoal: 8000,
-      sleepHours: 7.5,
+      sleepHours: 0,
       sleepGoal: 8,
-      waterGlasses: 6,
+      waterGlasses: 0,
       waterGoal: 8,
       caloriesGoal: 2100,
       monthlyBudget: 4500,
     },
+    healthLogs: [
+      { date: addDaysISO(now, -6), steps: 7100, sleepHours: 7.0, waterGlasses: 7, energyLevel: 4 },
+      { date: addDaysISO(now, -5), steps: 8650, sleepHours: 8.0, waterGlasses: 8, energyLevel: 5 },
+      { date: addDaysISO(now, -4), steps: 5400, sleepHours: 6.5, waterGlasses: 6, energyLevel: 3 },
+      { date: threeDaysAgoISO, steps: 9120, sleepHours: 7.5, waterGlasses: 8, energyLevel: 5 },
+      { date: twoDaysAgoISO, steps: 7850, sleepHours: 8.0, waterGlasses: 7, energyLevel: 4 },
+      { date: yesterdayISO, steps: 8240, sleepHours: 7.0, waterGlasses: 8, energyLevel: 4 },
+    ],
     habits: [
       {
         id: 'hab-water',
         label: 'Beber água',
         icon: 'water',
         targetDaysPerWeek: 7,
-        completedDates: [todayISO, yesterdayISO, twoDaysAgoISO, threeDaysAgoISO],
+        completedDates: [yesterdayISO, twoDaysAgoISO, threeDaysAgoISO],
         color: '#EC4899',
       },
       {
@@ -67,7 +76,7 @@ export function createInitialState(): LifeOSState {
         label: 'Ler 20 min',
         icon: 'book',
         targetDaysPerWeek: 6,
-        completedDates: [todayISO, yesterdayISO, threeDaysAgoISO],
+        completedDates: [yesterdayISO, threeDaysAgoISO],
         color: '#A855F7',
       },
       {
@@ -83,7 +92,7 @@ export function createInitialState(): LifeOSState {
         label: 'Exercitar',
         icon: 'fitness',
         targetDaysPerWeek: 4,
-        completedDates: [todayISO, twoDaysAgoISO],
+        completedDates: [twoDaysAgoISO],
         color: '#10B981',
       },
       {
@@ -575,5 +584,23 @@ export function createInitialState(): LifeOSState {
         dueDate: '29 Dez',
       },
     ],
+    reminders: [
+      {
+        id: 'rem-1',
+        text: 'Levar garrafinha de água na bolsa',
+        done: false,
+        pinned: true,
+        createdAt: todayISO,
+      },
+      {
+        id: 'rem-2',
+        text: 'Confirmar horário da consulta desta semana',
+        done: false,
+        pinned: false,
+        createdAt: todayISO,
+      },
+    ],
+    brisaSessions: [],
+    brisaPurchases: [],
   };
 }

@@ -6,19 +6,24 @@ import { SyncStatus } from '../hooks/useLifeOSStore';
 interface TopNavProps {
   activeTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
+  panelName?: string;
   user: User | null;
   syncStatus: SyncStatus;
+  authBusy?: boolean;
   onSignInGoogle: () => void;
 }
 
 export function TopNav({
   activeTab,
   onSelectTab,
+  panelName,
   user,
   syncStatus,
+  authBusy = false,
   onSignInGoogle,
 }: TopNavProps) {
   const firstName = user?.displayName?.split(' ')[0] || 'Conta';
+  const brandLabel = panelName?.trim() || 'Cami';
 
   return (
     <header className="sticky top-0 z-30 bg-[#FDF5F7]/95 backdrop-blur-sm border-b border-rose-200/70">
@@ -29,7 +34,7 @@ export function TopNav({
             onClick={() => onSelectTab('Início')}
             className="font-display text-lg font-bold tracking-tight text-rose-950 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 rounded"
           >
-            Cami
+            {brandLabel}
           </button>
 
           <nav
@@ -81,11 +86,16 @@ export function TopNav({
             ) : (
               <button
                 type="button"
+                disabled={authBusy}
                 onClick={onSignInGoogle}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Cloud className="w-3.5 h-3.5" />
-                <span>Sincronizar</span>
+                {authBusy ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Cloud className="w-3.5 h-3.5" />
+                )}
+                <span>{authBusy ? 'Entrando...' : 'Sincronizar'}</span>
               </button>
             )}
           </div>

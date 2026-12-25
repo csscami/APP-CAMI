@@ -20,6 +20,8 @@ import {
 } from 'firebase/firestore';
 import {
   BalanceAccountItem,
+  BrisaPurchaseItem,
+  BrisaSessionItem,
   CareerItem,
   DebtItem,
   ExpenseCategory,
@@ -27,12 +29,14 @@ import {
   FixedBillItem,
   GoalItem,
   HabitItem,
+  HealthLog,
   HomeTaskItem,
   JournalEntry,
   LifeOSState,
   MealItem,
   MediaItem,
   MoodKey,
+  ReminderItem,
   ScheduleEvent,
   ShoppingItem,
   StudyItem,
@@ -56,6 +60,7 @@ import {
   extractSectionPayloads,
   SECTION_KEYS,
   SectionKey,
+  stableStringify,
   stripUndefined,
 } from '../utils/firestoreSync';
 
@@ -87,8 +92,10 @@ function loadState(): LifeOSState {
 
     return {
       profile: mergedProfile,
+      healthLogs: Array.isArray(parsed.healthLogs) ? parsed.healthLogs : fallback.healthLogs,
       habits: Array.isArray(parsed.habits) ? parsed.habits : fallback.habits,
       tasks: Array.isArray(parsed.tasks) ? parsed.tasks : fallback.tasks,
+      reminders: Array.isArray(parsed.reminders) ? parsed.reminders : fallback.reminders,
       expenses: Array.isArray(parsed.expenses) ? parsed.expenses : fallback.expenses,
       fixedBills: Array.isArray(parsed.fixedBills) ? parsed.fixedBills : fallback.fixedBills,
       balances: Array.isArray(parsed.balances) ? parsed.balances : fallback.balances,
@@ -111,6 +118,8 @@ function loadState(): LifeOSState {
       studies: Array.isArray(parsed.studies) ? parsed.studies : fallback.studies,
       studySessions: Array.isArray(parsed.studySessions) ? parsed.studySessions : fallback.studySessions,
       career: Array.isArray(parsed.career) ? parsed.career : fallback.career,
+      brisaSessions: Array.isArray(parsed.brisaSessions) ? parsed.brisaSessions : [],
+      brisaPurchases: Array.isArray(parsed.brisaPurchases) ? parsed.brisaPurchases : [],
     };
   } catch {
     return createInitialState();
@@ -121,6 +130,7 @@ export function useLifeOSStore() {
   const [state, setState] = useState<LifeOSState>(loadState);
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [authBusy, setAuthBusy] = useState(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('local');
   const [syncError, setSyncError] = useState<string | null>(null);
 
@@ -130,7 +140,11 @@ export function useLifeOSStore() {
   const cloudReadyRef = useRef(false);
   const existingSectionDocsRef = useRef<Set<SectionKey>>(new Set());
   const lastSyncedJsonRef = useRef<Partial<Record<SectionKey, string>>>({});
+  const dirtySectionsRef = useRef<Set<SectionKey>>(new Set());
+  const inFlightCountsRef = useRef<Partial<Record<SectionKey, number>>>({});
+  const writeChainsRef = useRef<Partial<Record<SectionKey, Promise<void>>>>({});
   const pendingTimersRef = useRef<Partial<Record<SectionKey, number>>>({});
+  const prevSectionJsonRef = useRef<Partial<Record<SectionKey, string>>>({});
 
   // Persist local cache
   useEffect(() => {
@@ -150,39 +164,67 @@ export function useLifeOSStore() {
     return unsubscribe;
   }, []);
 
-  // Helper: write a single section document cleanly
+  // Helper: write a single section document cleanly, serialized per section key
   const writeSectionDoc = useCallback(
-    async (uid: string, key: SectionKey, payload: Record<string, unknown>) => {
+    async (uid: string, key: SectionKey, payload: Record<string, unknown>, serializedOverride?: string) => {
+      const sanitizedPayload = stripUndefined(payload);
+      const sentSerialized = serializedOverride ?? stableStringify(sanitizedPayload);
       const sectionPath = `users/${uid}/sections/${key}`;
       const sectionRef = doc(db, 'users', uid, 'sections', key);
-      const sanitizedPayload = stripUndefined(payload);
-      try {
-        if (existingSectionDocsRef.current.has(key)) {
-          await updateDoc(sectionRef, {
-            payload: sanitizedPayload,
-            updatedAt: serverTimestamp(),
-          });
-        } else {
-          await setDoc(sectionRef, {
-            ownerId: uid,
-            sectionKey: key,
-            payload: sanitizedPayload,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          });
-          existingSectionDocsRef.current.add(key);
-        }
-        setSyncStatus('synced');
-        setSyncError(null);
-      } catch (error) {
-        setSyncStatus('error');
-        setSyncError('Erro ao salvar alterações na nuvem.');
-        handleFirestoreError(
-          error,
-          existingSectionDocsRef.current.has(key) ? OperationType.UPDATE : OperationType.CREATE,
-          sectionPath
-        );
-      }
+
+      inFlightCountsRef.current[key] = (inFlightCountsRef.current[key] ?? 0) + 1;
+
+      const prevChain = writeChainsRef.current[key] ?? Promise.resolve();
+      const nextChain = prevChain
+        .catch(() => {
+          // Allow subsequent writes to proceed even if a previous write failed
+        })
+        .then(async () => {
+          const isUpdate = existingSectionDocsRef.current.has(key);
+          try {
+            if (isUpdate) {
+              await updateDoc(sectionRef, {
+                payload: sanitizedPayload,
+                updatedAt: serverTimestamp(),
+              });
+            } else {
+              await setDoc(sectionRef, {
+                ownerId: uid,
+                sectionKey: key,
+                payload: sanitizedPayload,
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
+              });
+              existingSectionDocsRef.current.add(key);
+            }
+            lastSyncedJsonRef.current[key] = sentSerialized;
+
+            // Only clear dirty flag if local state still matches what we just persisted
+            const latestPayload = extractSectionPayloads(latestStateRef.current)[key];
+            if (stableStringify(latestPayload) === sentSerialized) {
+              dirtySectionsRef.current.delete(key);
+            }
+            setSyncStatus('synced');
+            setSyncError(null);
+          } catch (error) {
+            // Keep key marked dirty so it retries on next change or manual sync
+            dirtySectionsRef.current.add(key);
+            setSyncStatus('error');
+            setSyncError('Erro ao salvar alterações na nuvem.');
+            handleFirestoreError(
+              error,
+              isUpdate ? OperationType.UPDATE : OperationType.CREATE,
+              sectionPath
+            );
+          }
+        })
+        .finally(() => {
+          const nextCount = Math.max(0, (inFlightCountsRef.current[key] ?? 1) - 1);
+          inFlightCountsRef.current[key] = nextCount;
+        });
+
+      writeChainsRef.current[key] = nextChain;
+      return nextChain;
     },
     []
   );
@@ -196,6 +238,9 @@ export function useLifeOSStore() {
       cloudReadyRef.current = false;
       existingSectionDocsRef.current.clear();
       lastSyncedJsonRef.current = {};
+      dirtySectionsRef.current.clear();
+      inFlightCountsRef.current = {};
+      writeChainsRef.current = {};
       Object.values(pendingTimersRef.current).forEach((t) => {
         if (t !== undefined) window.clearTimeout(t);
       });
@@ -273,12 +318,13 @@ export function useLifeOSStore() {
         await Promise.all(
           SECTION_KEYS.map(async (key) => {
             const payload = payloads[key];
-            lastSyncedJsonRef.current[key] = JSON.stringify(payload);
-            await writeSectionDoc(uid, key, payload);
+            const serialized = stableStringify(payload);
+            prevSectionJsonRef.current[key] = serialized;
+            await writeSectionDoc(uid, key, payload, serialized);
           })
         );
       } else {
-        // Cloud data exists: hydrate local state from cloud
+        // Cloud data exists: hydrate local state from cloud, preserving any edits made during bootstrap
         let merged = { ...latestStateRef.current };
         initialSnap.docs.forEach((docSnap) => {
           const key = docSnap.id as SectionKey;
@@ -286,8 +332,14 @@ export function useLifeOSStore() {
           const docData = docSnap.data() as { payload?: Record<string, unknown> };
           if (!docData?.payload || typeof docData.payload !== 'object') return;
           const sanitized = stripUndefined(docData.payload);
+          const serialized = stableStringify(sanitized);
           existingSectionDocsRef.current.add(key);
-          lastSyncedJsonRef.current[key] = JSON.stringify(sanitized);
+
+          // Do not overwrite sections the user edited while cloud bootstrap was in flight
+          if (dirtySectionsRef.current.has(key)) return;
+
+          lastSyncedJsonRef.current[key] = serialized;
+          prevSectionJsonRef.current[key] = serialized;
           merged = applySectionPayload(merged, key, sanitized);
         });
         setState(merged);
@@ -296,7 +348,26 @@ export function useLifeOSStore() {
       if (cancelled) return;
 
       cloudReadyRef.current = true;
-      setSyncStatus('synced');
+
+      // Flush any sections edited during bootstrap immediately
+      const postBootstrapPayloads = extractSectionPayloads(latestStateRef.current);
+      const dirtyAtBootstrap = Array.from(dirtySectionsRef.current);
+      if (dirtyAtBootstrap.length > 0) {
+        await Promise.all(
+          dirtyAtBootstrap.map((key) => {
+            const payload = postBootstrapPayloads[key];
+            const serialized = stableStringify(payload);
+            return writeSectionDoc(uid, key, payload, serialized).catch(() => {
+              // Handled inside writeSectionDoc
+            });
+          })
+        );
+      }
+
+      if (cancelled) return;
+      if (dirtySectionsRef.current.size === 0) {
+        setSyncStatus('synced');
+      }
 
       // 3. Real-time sync listener across devices
       unsubscribeSections = onSnapshot(
@@ -310,12 +381,23 @@ export function useLifeOSStore() {
             const docData = change.doc.data() as { payload?: Record<string, unknown> };
             if (!docData?.payload || typeof docData.payload !== 'object') return;
 
-            const sanitized = stripUndefined(docData.payload);
-            const serialized = JSON.stringify(sanitized);
             existingSectionDocsRef.current.add(key);
+
+            // Never clobber local edits that are still dirty, debounced, or in flight
+            if (
+              dirtySectionsRef.current.has(key) ||
+              pendingTimersRef.current[key] !== undefined ||
+              (inFlightCountsRef.current[key] ?? 0) > 0
+            ) {
+              return;
+            }
+
+            const sanitized = stripUndefined(docData.payload);
+            const serialized = stableStringify(sanitized);
 
             if (lastSyncedJsonRef.current[key] === serialized) return;
             lastSyncedJsonRef.current[key] = serialized;
+            prevSectionJsonRef.current[key] = serialized;
 
             setState((prev) => applySectionPayload(prev, key, sanitized));
           });
@@ -346,18 +428,40 @@ export function useLifeOSStore() {
     };
   }, [authReady, user, writeSectionDoc]);
 
-  // Push changed local sections to Firestore with short debounce
+  // Push changed local sections to Firestore with short debounce (and track pre-bootstrap edits)
   useEffect(() => {
     const uid = user?.uid;
-    if (!cloudReadyRef.current || !uid || !user?.emailVerified) return;
-
     const payloads = extractSectionPayloads(state);
+
     for (const key of SECTION_KEYS) {
       const payload = payloads[key];
-      const serialized = JSON.stringify(payload);
-      if (lastSyncedJsonRef.current[key] === serialized) continue;
+      const serialized = stableStringify(payload);
+      const prevLocal = prevSectionJsonRef.current[key];
 
-      lastSyncedJsonRef.current[key] = serialized;
+      if (prevLocal === undefined) {
+        prevSectionJsonRef.current[key] = serialized;
+        continue;
+      }
+
+      if (prevLocal === serialized && !dirtySectionsRef.current.has(key)) {
+        continue;
+      }
+
+      prevSectionJsonRef.current[key] = serialized;
+
+      if (!cloudReadyRef.current || !uid || !user?.emailVerified) {
+        if (uid && user?.emailVerified) {
+          dirtySectionsRef.current.add(key);
+        }
+        continue;
+      }
+
+      if (lastSyncedJsonRef.current[key] === serialized) {
+        dirtySectionsRef.current.delete(key);
+        continue;
+      }
+
+      dirtySectionsRef.current.add(key);
       const existingTimer = pendingTimersRef.current[key];
       if (existingTimer !== undefined) {
         window.clearTimeout(existingTimer);
@@ -365,26 +469,87 @@ export function useLifeOSStore() {
 
       pendingTimersRef.current[key] = window.setTimeout(() => {
         delete pendingTimersRef.current[key];
-        void writeSectionDoc(uid, key, payload).catch(() => {
+        const latestPayload = extractSectionPayloads(latestStateRef.current)[key];
+        const latestSerialized = stableStringify(latestPayload);
+        void writeSectionDoc(uid, key, latestPayload, latestSerialized).catch(() => {
           // Handled inside writeSectionDoc
         });
-      }, 350);
+      }, 250);
     }
   }, [state, user?.uid, user?.emailVerified, writeSectionDoc]);
 
+  // Flush pending debounced writes before tab hide / reload so nothing is lost
+  useEffect(() => {
+    const flushPendingWrites = () => {
+      const uid = user?.uid;
+      if (!cloudReadyRef.current || !uid || !user?.emailVerified) return;
+      const payloads = extractSectionPayloads(latestStateRef.current);
+      for (const key of SECTION_KEYS) {
+        const timer = pendingTimersRef.current[key];
+        if (timer !== undefined) {
+          window.clearTimeout(timer);
+          delete pendingTimersRef.current[key];
+        }
+        if (dirtySectionsRef.current.has(key)) {
+          const payload = payloads[key];
+          const serialized = stableStringify(payload);
+          void writeSectionDoc(uid, key, payload, serialized).catch(() => {
+            // Handled inside writeSectionDoc
+          });
+        }
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        flushPendingWrites();
+      }
+    };
+
+    window.addEventListener('pagehide', flushPendingWrites);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      window.removeEventListener('pagehide', flushPendingWrites);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [user?.uid, user?.emailVerified, writeSectionDoc]);
+
+  const clearSyncError = useCallback(() => {
+    setSyncError(null);
+  }, []);
+
   const signInWithGoogle = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
+    setAuthBusy(true);
     try {
       setSyncError(null);
       await signInWithPopup(auth, googleProvider);
       return { ok: true };
     } catch (error) {
-      const code = (error as { code?: string })?.code;
+      const code = (error as { code?: string })?.code ?? '';
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
         return { ok: false };
       }
-      const msg = 'Não foi possível entrar com o Google. Tente novamente.';
+      const host = typeof window !== 'undefined' ? window.location.hostname : '';
+      let msg = 'Não foi possível entrar com o Google. Tente novamente.';
+      if (code === 'auth/unauthorized-domain') {
+        msg = `O domínio "${host}" não está autorizado no Firebase. Adicione-o em Authentication > Settings > Authorized domains no Console do Firebase.`;
+      } else if (code === 'auth/popup-blocked') {
+        msg =
+          'O navegador bloqueou a janela do Google. Abra o link direto no Safari ou Chrome (fora do WhatsApp), permita pop-ups e tente novamente.';
+      } else if (code === 'auth/web-storage-unsupported') {
+        msg =
+          'Este navegador bloqueou cookies/armazenamento necessários para o login. Desative o bloqueio de cookies ou abra direto no Safari/Chrome.';
+      } else if (code === 'auth/operation-not-allowed') {
+        msg = 'O login com Google não está ativado no Firebase Authentication deste projeto.';
+      } else if (code === 'auth/network-request-failed') {
+        msg = 'Falha de conexão ao tentar entrar com o Google. Verifique sua internet.';
+      } else if (code) {
+        msg = `Não foi possível entrar com o Google (${code}). Tente abrir o app direto no Safari ou Chrome.`;
+      }
       setSyncError(msg);
       return { ok: false, error: msg };
+    } finally {
+      setAuthBusy(false);
     }
   }, []);
 
@@ -406,18 +571,107 @@ export function useLifeOSStore() {
     await Promise.all(
       SECTION_KEYS.map(async (key) => {
         const payload = payloads[key];
-        lastSyncedJsonRef.current[key] = JSON.stringify(payload);
-        await writeSectionDoc(uid, key, payload);
+        const serialized = stableStringify(payload);
+        dirtySectionsRef.current.add(key);
+        await writeSectionDoc(uid, key, payload, serialized);
       })
     );
-    setSyncStatus('synced');
+    if (dirtySectionsRef.current.size === 0) {
+      setSyncStatus('synced');
+    }
   }, [user?.uid, user?.emailVerified, writeSectionDoc]);
 
   const updateProfile = useCallback((patch: Partial<UserProfile>) => {
-    setState((prev) => ({
-      ...prev,
-      profile: { ...prev.profile, ...patch },
-    }));
+    const todayISO = formatDateISO(new Date());
+    setState((prev) => {
+      const nextProfile = { ...prev.profile, ...patch };
+      const touchedHealth =
+        patch.stepsToday !== undefined ||
+        patch.sleepHours !== undefined ||
+        patch.waterGlasses !== undefined;
+      if (!touchedHealth) {
+        return {
+          ...prev,
+          profile: nextProfile,
+        };
+      }
+      const existingLogs = prev.healthLogs ?? [];
+      const existingToday = existingLogs.find((l) => l.date === todayISO);
+      const nextSteps = patch.stepsToday !== undefined ? patch.stepsToday : (existingToday?.steps ?? 0);
+      const nextSleep = patch.sleepHours !== undefined ? patch.sleepHours : (existingToday?.sleepHours ?? 0);
+      const nextWater = patch.waterGlasses !== undefined ? patch.waterGlasses : (existingToday?.waterGlasses ?? 0);
+      const syncedProfile = {
+        ...nextProfile,
+        stepsToday: nextSteps,
+        sleepHours: nextSleep,
+        waterGlasses: nextWater,
+      };
+      const updatedToday: HealthLog = {
+        date: todayISO,
+        steps: nextSteps,
+        sleepHours: nextSleep,
+        waterGlasses: nextWater,
+        ...(existingToday?.energyLevel ? { energyLevel: existingToday.energyLevel } : {}),
+        ...(existingToday?.note ? { note: existingToday.note } : {}),
+      };
+      const nextLogs = existingToday
+        ? existingLogs.map((l) => (l.date === todayISO ? updatedToday : l))
+        : [updatedToday, ...existingLogs];
+      return {
+        ...prev,
+        profile: syncedProfile,
+        healthLogs: nextLogs,
+      };
+    });
+  }, []);
+
+  const upsertHealthLog = useCallback((entry: HealthLog) => {
+    const todayISO = formatDateISO(new Date());
+    setState((prev) => {
+      const existingLogs = prev.healthLogs ?? [];
+      const exists = existingLogs.some((l) => l.date === entry.date);
+      const nextLogs = exists
+        ? existingLogs.map((l) => (l.date === entry.date ? entry : l))
+        : [...existingLogs, entry].sort((a, b) => a.date.localeCompare(b.date));
+
+      const nextProfile =
+        entry.date === todayISO
+          ? {
+              ...prev.profile,
+              stepsToday: entry.steps,
+              sleepHours: entry.sleepHours,
+              waterGlasses: entry.waterGlasses,
+            }
+          : prev.profile;
+
+      return {
+        ...prev,
+        profile: nextProfile,
+        healthLogs: nextLogs,
+      };
+    });
+  }, []);
+
+  const clearHealthLog = useCallback((dateISO: string) => {
+    const todayISO = formatDateISO(new Date());
+    setState((prev) => {
+      const nextLogs = (prev.healthLogs ?? []).filter((l) => l.date !== dateISO);
+      const nextProfile =
+        dateISO === todayISO
+          ? {
+              ...prev.profile,
+              stepsToday: 0,
+              sleepHours: 0,
+              waterGlasses: 0,
+            }
+          : prev.profile;
+
+      return {
+        ...prev,
+        profile: nextProfile,
+        healthLogs: nextLogs,
+      };
+    });
   }, []);
 
   const toggleHabitToday = useCallback((habitId: string, dateStr?: string) => {
@@ -481,12 +735,12 @@ export function useLifeOSStore() {
   const addTask = useCallback(
     (input: { title: string; priority: TaskPriority; deadline: TaskDeadline; category: string }) => {
       const newTask: TaskItem = {
-        id: `task-${Date.now()}`,
+        id: `task-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         title: input.title.trim(),
         completed: false,
         priority: input.priority,
         deadline: input.deadline,
-        category: input.category || 'Pessoal',
+        category: input.category.trim() || 'Pessoal',
         createdAt: formatDateISO(new Date()),
       };
       setState((prev) => ({ ...prev, tasks: [newTask, ...prev.tasks] }));
@@ -508,14 +762,63 @@ export function useLifeOSStore() {
     }));
   }, []);
 
+  const addReminder = useCallback((text: string, pinned = false) => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    const newReminder: ReminderItem = {
+      id: `rem-${Date.now()}`,
+      text: trimmed.slice(0, 240),
+      done: false,
+      pinned,
+      createdAt: formatDateISO(new Date()),
+    };
+    setState((prev) => ({
+      ...prev,
+      reminders: [newReminder, ...(prev.reminders ?? [])],
+    }));
+  }, []);
+
+  const toggleReminder = useCallback((reminderId: string) => {
+    setState((prev) => ({
+      ...prev,
+      reminders: (prev.reminders ?? []).map((r) =>
+        r.id === reminderId ? { ...r, done: !r.done } : r
+      ),
+    }));
+  }, []);
+
+  const togglePinReminder = useCallback((reminderId: string) => {
+    setState((prev) => ({
+      ...prev,
+      reminders: (prev.reminders ?? []).map((r) =>
+        r.id === reminderId ? { ...r, pinned: !r.pinned } : r
+      ),
+    }));
+  }, []);
+
+  const deleteReminder = useCallback((reminderId: string) => {
+    setState((prev) => ({
+      ...prev,
+      reminders: (prev.reminders ?? []).filter((r) => r.id !== reminderId),
+    }));
+  }, []);
+
+  const clearDoneReminders = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      reminders: (prev.reminders ?? []).filter((r) => !r.done),
+    }));
+  }, []);
+
   const addExpense = useCallback(
     (input: { description: string; amount: number; category: ExpenseCategory; date?: string }) => {
+      const safeAmount = Number.isFinite(input.amount) ? Math.max(0, input.amount) : 0;
       const newExpense: ExpenseItem = {
-        id: `exp-${Date.now()}`,
+        id: `exp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         description: input.description.trim(),
-        amount: Math.max(0, input.amount),
+        amount: safeAmount,
         category: input.category,
-        date: input.date ?? formatDateISO(new Date()),
+        date: input.date?.trim() || formatDateISO(new Date()),
       };
       setState((prev) => ({ ...prev, expenses: [newExpense, ...prev.expenses] }));
     },
@@ -645,6 +948,55 @@ export function useLifeOSStore() {
     setState((prev) => ({
       ...prev,
       media: prev.media.filter((m) => m.id !== mediaId),
+    }));
+  }, []);
+
+  const addMediaComment = useCallback(
+    (mediaId: string, text: string, progressRef?: number) => {
+      const trimmed = text.trim();
+      if (!trimmed) return;
+      const newComment = {
+        id: `mc-${Date.now()}`,
+        text: trimmed,
+        date: formatDateISO(new Date()),
+        ...(progressRef !== undefined && !Number.isNaN(progressRef) && progressRef > 0
+          ? { progressRef: Math.round(progressRef) }
+          : {}),
+      };
+      setState((prev) => ({
+        ...prev,
+        media: prev.media.map((m) =>
+          m.id === mediaId
+            ? { ...m, comments: [newComment, ...(m.comments ?? [])] }
+            : m
+        ),
+      }));
+    },
+    []
+  );
+
+  const deleteMediaComment = useCallback((mediaId: string, commentId: string) => {
+    setState((prev) => ({
+      ...prev,
+      media: prev.media.map((m) =>
+        m.id === mediaId
+          ? { ...m, comments: (m.comments ?? []).filter((c) => c.id !== commentId) }
+          : m
+      ),
+    }));
+  }, []);
+
+  const updateMediaRating = useCallback((mediaId: string, rating: number | undefined) => {
+    setState((prev) => ({
+      ...prev,
+      media: prev.media.map((m) => {
+        if (m.id !== mediaId) return m;
+        if (rating === undefined) {
+          const { rating: _removed, ...rest } = m;
+          return rest;
+        }
+        return { ...m, rating: Math.max(1, Math.min(5, Math.round(rating))) };
+      }),
     }));
   }, []);
 
@@ -952,10 +1304,112 @@ export function useLifeOSStore() {
     }));
   }, []);
 
+  const updateCareerItem = useCallback((id: string, patch: Partial<Omit<CareerItem, 'id'>>) => {
+    setState((prev) => ({
+      ...prev,
+      career: prev.career.map((c) => (c.id === id ? { ...c, ...patch } : c)),
+    }));
+  }, []);
+
   const updateCareerStatus = useCallback((id: string, status: CareerItem['status']) => {
     setState((prev) => ({
       ...prev,
       career: prev.career.map((c) => (c.id === id ? { ...c, status } : c)),
+    }));
+  }, []);
+
+  const deleteCareerItem = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      career: prev.career.filter((c) => c.id !== id),
+    }));
+  }, []);
+
+  const addBrisaSession = useCallback((input: Omit<BrisaSessionItem, 'id'>) => {
+    const newSession: BrisaSessionItem = {
+      ...input,
+      id: `bs-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      date: input.date?.trim() || formatDateISO(new Date()),
+      time: input.time?.trim() || '00:00',
+      grams: Number.isFinite(input.grams) ? Math.max(0, Math.round(input.grams * 100) / 100) : 0,
+      material: input.material.trim() || 'Outro',
+      effects: Array.isArray(input.effects) ? input.effects : [],
+    };
+    setState((prev) => ({
+      ...prev,
+      brisaSessions: [newSession, ...(prev.brisaSessions ?? [])],
+    }));
+  }, []);
+
+  const updateBrisaSession = useCallback(
+    (id: string, patch: Partial<Omit<BrisaSessionItem, 'id'>>) => {
+      setState((prev) => ({
+        ...prev,
+        brisaSessions: (prev.brisaSessions ?? []).map((s) =>
+          s.id === id ? { ...s, ...patch } : s
+        ),
+      }));
+    },
+    []
+  );
+
+  const toggleBrisaSessionFavorite = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      brisaSessions: (prev.brisaSessions ?? []).map((s) =>
+        s.id === id ? { ...s, favorite: !s.favorite } : s
+      ),
+    }));
+  }, []);
+
+  const deleteBrisaSession = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      brisaSessions: (prev.brisaSessions ?? []).filter((s) => s.id !== id),
+    }));
+  }, []);
+
+  const addBrisaPurchase = useCallback((input: Omit<BrisaPurchaseItem, 'id'>) => {
+    const newPurchase: BrisaPurchaseItem = {
+      ...input,
+      id: `bp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      date: input.date?.trim() || formatDateISO(new Date()),
+      time: input.time?.trim() || '00:00',
+      material: input.material.trim() || 'Outro',
+      grams: Number.isFinite(input.grams) ? Math.max(0, Math.round(input.grams * 100) / 100) : 0,
+      price: Number.isFinite(input.price) ? Math.max(0, Math.round(input.price * 100) / 100) : 0,
+    };
+    setState((prev) => ({
+      ...prev,
+      brisaPurchases: [newPurchase, ...(prev.brisaPurchases ?? [])],
+    }));
+  }, []);
+
+  const updateBrisaPurchase = useCallback(
+    (id: string, patch: Partial<Omit<BrisaPurchaseItem, 'id'>>) => {
+      setState((prev) => ({
+        ...prev,
+        brisaPurchases: (prev.brisaPurchases ?? []).map((p) =>
+          p.id === id ? { ...p, ...patch } : p
+        ),
+      }));
+    },
+    []
+  );
+
+  const toggleBrisaPurchaseFavorite = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      brisaPurchases: (prev.brisaPurchases ?? []).map((p) =>
+        p.id === id ? { ...p, favorite: !p.favorite } : p
+      ),
+    }));
+  }, []);
+
+  const deleteBrisaPurchase = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      brisaPurchases: (prev.brisaPurchases ?? []).filter((p) => p.id !== id),
     }));
   }, []);
 
@@ -972,8 +1426,10 @@ export function useLifeOSStore() {
       const fallback = createInitialState();
       setState({
         profile: { ...fallback.profile, ...parsed.profile },
+        healthLogs: Array.isArray(parsed.healthLogs) ? parsed.healthLogs : fallback.healthLogs,
         habits: Array.isArray(parsed.habits) ? parsed.habits : fallback.habits,
         tasks: Array.isArray(parsed.tasks) ? parsed.tasks : fallback.tasks,
+        reminders: Array.isArray(parsed.reminders) ? parsed.reminders : fallback.reminders,
         expenses: Array.isArray(parsed.expenses) ? parsed.expenses : fallback.expenses,
         fixedBills: Array.isArray(parsed.fixedBills) ? parsed.fixedBills : fallback.fixedBills,
         balances: Array.isArray(parsed.balances) ? parsed.balances : fallback.balances,
@@ -990,6 +1446,8 @@ export function useLifeOSStore() {
         studies: Array.isArray(parsed.studies) ? parsed.studies : fallback.studies,
         studySessions: Array.isArray(parsed.studySessions) ? parsed.studySessions : fallback.studySessions,
         career: Array.isArray(parsed.career) ? parsed.career : fallback.career,
+        brisaSessions: Array.isArray(parsed.brisaSessions) ? parsed.brisaSessions : [],
+        brisaPurchases: Array.isArray(parsed.brisaPurchases) ? parsed.brisaPurchases : [],
       });
       return { ok: true };
     } catch {
@@ -1005,6 +1463,8 @@ export function useLifeOSStore() {
   return {
     state,
     updateProfile,
+    upsertHealthLog,
+    clearHealthLog,
     toggleHabitToday,
     addHabit,
     updateHabit,
@@ -1013,6 +1473,11 @@ export function useLifeOSStore() {
     addTask,
     toggleTask,
     deleteTask,
+    addReminder,
+    toggleReminder,
+    togglePinReminder,
+    deleteReminder,
+    clearDoneReminders,
     addExpense,
     deleteExpense,
     updateExpense,
@@ -1030,6 +1495,9 @@ export function useLifeOSStore() {
     updateMediaProgress,
     addMedia,
     deleteMedia,
+    addMediaComment,
+    deleteMediaComment,
+    updateMediaRating,
     updateGoal,
     toggleGoalMilestone,
     addGoal,
@@ -1064,14 +1532,26 @@ export function useLifeOSStore() {
     toggleStudySession,
     deleteStudySession,
     addCareerItem,
+    updateCareerItem,
     updateCareerStatus,
+    deleteCareerItem,
+    addBrisaSession,
+    updateBrisaSession,
+    toggleBrisaSessionFavorite,
+    deleteBrisaSession,
+    addBrisaPurchase,
+    updateBrisaPurchase,
+    toggleBrisaPurchaseFavorite,
+    deleteBrisaPurchase,
     exportBackupJSON,
     importBackupJSON,
     resetToDefault,
     user,
     authReady,
+    authBusy,
     syncStatus,
     syncError,
+    clearSyncError,
     signInWithGoogle,
     signOutCloud,
     pushLocalStateToCloud,

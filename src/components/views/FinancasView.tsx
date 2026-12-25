@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   Check,
@@ -10,6 +10,7 @@ import {
   Search,
   Trash2,
   Wallet,
+  X,
 } from 'lucide-react';
 import {
   BalanceAccountItem,
@@ -18,7 +19,12 @@ import {
   ExpenseItem,
   FixedBillItem,
 } from '../../types/lifeos';
-import { EXPENSE_CATEGORY_META, formatBRL, formatShortDatePT } from '../../utils/formatters';
+import {
+  EXPENSE_CATEGORY_META,
+  formatBRL,
+  formatShortDatePT,
+  parseCurrencyInput,
+} from '../../utils/formatters';
 import { formatDateISO } from '../../data/initialState';
 
 interface FinancasViewProps {
@@ -27,6 +33,7 @@ interface FinancasViewProps {
   balances: BalanceAccountItem[];
   debts: DebtItem[];
   monthlyBudget: number;
+  todayISO?: string;
   onUpdateBudget: (val: number) => void;
   onAddExpense: (input: {
     description: string;
@@ -57,6 +64,7 @@ export function FinancasView({
   balances,
   debts,
   monthlyBudget,
+  todayISO: todayProp,
   onUpdateBudget,
   onAddExpense,
   onUpdateExpense,
@@ -73,9 +81,8 @@ export function FinancasView({
   onUpdateDebt,
   onDeleteDebt,
 }: FinancasViewProps) {
-  const now = new Date();
-  const todayISO = formatDateISO(now);
-  const currentMonthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const todayISO = todayProp ?? formatDateISO(new Date());
+  const currentMonthPrefix = todayISO.slice(0, 7);
 
   // Expenses form & filters
   const [expDesc, setExpDesc] = useState('');
@@ -92,7 +99,15 @@ export function FinancasView({
 
   // Editable monthly budget
   const [editingBudget, setEditingBudget] = useState(false);
+  const [editingKpiBudget, setEditingKpiBudget] = useState(false);
   const [budgetDraft, setBudgetDraft] = useState(String(monthlyBudget));
+  const [budgetSaved, setBudgetSaved] = useState(false);
+
+  useEffect(() => {
+    if (!editingBudget && !editingKpiBudget) {
+      setBudgetDraft(String(monthlyBudget));
+    }
+  }, [monthlyBudget, editingBudget, editingKpiBudget]);
 
   // Balance ("Quanto eu tenho") form & edit
   const [balName, setBalName] = useState('');
@@ -123,8 +138,17 @@ export function FinancasView({
 
   // Computed KPI totals
   const summary = useMemo(() => {
-    const monthlyExpenses = expenses.filter((e) => e.date.startsWith(currentMonthPrefix));
-    const monthSpent = monthlyExpenses.reduce((acc, e) => acc + e.amount, 0);
+    const monthlyExpenses = expenses.filter(
+      (e) => !e.date || e.date.startsWith(currentMonthPrefix)
+    );
+    const monthSpent = monthlyExpenses.reduce(
+      (acc, e) => acc + (Number.isFinite(e.amount) ? e.amount : 0),
+      0
+    );
+    const totalAllSpent = expenses.reduce(
+      (acc, e) => acc + (Number.isFinite(e.amount) ? e.amount : 0),
+      0
+    );
 
     const byCategory: Record<ExpenseCategory, number> = {
       'Contas Fixas': 0,
@@ -133,7 +157,8 @@ export function FinancasView({
       Outros: 0,
     };
     for (const e of monthlyExpenses) {
-      byCategory[e.category] = (byCategory[e.category] || 0) + e.amount;
+      const cat: ExpenseCategory = EXPENSE_CATEGORIES.includes(e.category) ? e.category : 'Outros';
+      byCategory[cat] = (byCategory[cat] || 0) + (Number.isFinite(e.amount) ? e.amount : 0);
     }
 
     const totalBalance = balances.reduce((acc, b) => acc + b.amount, 0);
@@ -151,6 +176,8 @@ export function FinancasView({
 
     return {
       monthSpent,
+      totalAllSpent,
+      hasOtherMonths: Math.abs(totalAllSpent - monthSpent) > 0.009,
       byCategory,
       budgetPct,
       budgetSafe,
@@ -182,7 +209,7 @@ export function FinancasView({
 
   const filteredExpenses = useMemo(() => {
     return [...expenses]
-      .sort((a, b) => b.date.localeCompare(a.date))
+      .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
       .filter((e) => {
         if (catFilter !== 'Todas' && e.category !== catFilter) return false;
         if (
@@ -196,15 +223,30 @@ export function FinancasView({
       });
   }, [expenses, catFilter, expSearch]);
 
+  const filteredTotal = useMemo(
+    () => filteredExpenses.reduce((acc, e) => acc + (Number.isFinite(e.amount) ? e.amount : 0), 0),
+    [filteredExpenses]
+  );
+
   // Handlers
   const saveBudget = () => {
-    const val = parseFloat(budgetDraft.replace(',', '.'));
-    if (!isNaN(val) && val > 0) {
+    const val = parseCurrencyInput(budgetDraft);
+    if (val !== null) {
       onUpdateBudget(val);
+      setBudgetDraft(String(val));
+      setBudgetSaved(true);
+      window.setTimeout(() => setBudgetSaved(false), 2000);
     } else {
       setBudgetDraft(String(monthlyBudget));
     }
     setEditingBudget(false);
+    setEditingKpiBudget(false);
+  };
+
+  const cancelBudget = () => {
+    setBudgetDraft(String(monthlyBudget));
+    setEditingBudget(false);
+    setEditingKpiBudget(false);
   };
 
   const handleAddBalanceSubmit = (e: React.FormEvent) => {
@@ -286,7 +328,18 @@ export function FinancasView({
     e.preventDefault();
     const numeric = parseFloat(expAmount.replace(',', '.'));
     if (!expDesc.trim() || isNaN(numeric) || numeric <= 0) return;
-    onAddExpense({ description: expDesc.trim(), amount: numeric, category: expCat, date: expDate });
+    onAddExpense({
+      description: expDesc.trim(),
+      amount: numeric,
+      category: expCat,
+      date: expDate?.trim() || todayISO,
+    });
+    if (catFilter !== 'Todas' && catFilter !== expCat) {
+      setCatFilter('Todas');
+    }
+    if (expSearch.trim()) {
+      setExpSearch('');
+    }
     setExpDesc('');
     setExpAmount('');
   };
@@ -299,7 +352,7 @@ export function FinancasView({
       description: editExpDesc.trim(),
       amount: numeric,
       category: editExpCat,
-      date: editExpDate,
+      date: editExpDate?.trim() || todayISO,
     });
     setEditingExpId(null);
   };
@@ -373,9 +426,69 @@ export function FinancasView({
                 style={{ width: `${summary.budgetPct}%` }}
               />
             </div>
-            <p className="text-[11px] text-slate-500 mt-1 tabular-nums">
-              {summary.budgetPct}% do orçamento de {formatBRL(monthlyBudget)}
-            </p>
+            <div className="mt-1.5 flex items-center justify-between gap-2">
+              {editingKpiBudget ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    saveBudget();
+                  }}
+                  className="flex items-center gap-1 w-full"
+                >
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    autoFocus
+                    aria-label="Editar meta mensal"
+                    value={budgetDraft}
+                    onChange={(e) => setBudgetDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') {
+                        e.preventDefault();
+                        cancelBudget();
+                      }
+                    }}
+                    className="w-24 px-2 py-0.5 text-xs font-semibold bg-rose-50 border border-rose-300 rounded-lg tabular-nums focus:outline-none focus:ring-2 focus:ring-rose-500"
+                  />
+                  <button
+                    type="submit"
+                    aria-label="Salvar meta"
+                    className="p-1 text-white bg-rose-600 hover:bg-rose-700 rounded-md cursor-pointer"
+                  >
+                    <Check className="w-3 h-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={cancelBudget}
+                    aria-label="Cancelar"
+                    className="p-1 text-slate-500 hover:bg-slate-100 rounded-md cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </form>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBudgetDraft(String(monthlyBudget));
+                    setEditingBudget(false);
+                    setEditingKpiBudget(true);
+                  }}
+                  title="Editar meta de gastos"
+                  className="inline-flex items-center gap-1 text-[11px] text-slate-500 hover:text-rose-700 tabular-nums cursor-pointer"
+                >
+                  <span>
+                    {summary.budgetPct}% da meta de <strong className="font-semibold text-slate-700">{formatBRL(monthlyBudget)}</strong>
+                  </span>
+                  <Pencil className="w-2.5 h-2.5 text-slate-400" />
+                </button>
+              )}
+            </div>
+            {summary.hasOtherMonths && (
+              <p className="mt-1 text-[11px] text-slate-400 tabular-nums">
+                Total geral: <strong className="text-slate-600">{formatBRL(summary.totalAllSpent)}</strong>
+              </p>
+            )}
           </div>
         </section>
 
@@ -917,21 +1030,52 @@ export function FinancasView({
                 Gastos por categoria
               </h2>
               {editingBudget ? (
-                <input
-                  type="number"
-                  autoFocus
-                  min={1}
-                  value={budgetDraft}
-                  onChange={(e) => setBudgetDraft(e.target.value)}
-                  onBlur={saveBudget}
-                  onKeyDown={(e) => e.key === 'Enter' && saveBudget()}
-                  className="w-24 px-2 py-0.5 text-xs font-semibold bg-rose-50 border border-rose-300 rounded tabular-nums"
-                />
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    saveBudget();
+                  }}
+                  className="inline-flex items-center gap-1"
+                >
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    autoFocus
+                    aria-label="Meta mensal de gastos"
+                    value={budgetDraft}
+                    onChange={(e) => setBudgetDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') {
+                        e.preventDefault();
+                        cancelBudget();
+                      }
+                    }}
+                    className="w-24 px-2 py-0.5 text-xs font-semibold bg-rose-50 border border-rose-300 rounded-lg tabular-nums focus:outline-none focus:ring-2 focus:ring-rose-500"
+                  />
+                  <button
+                    type="submit"
+                    aria-label="Salvar meta"
+                    title="Salvar meta"
+                    className="p-1 text-white bg-rose-600 hover:bg-rose-700 rounded-md cursor-pointer"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={cancelBudget}
+                    aria-label="Cancelar edição"
+                    title="Cancelar"
+                    className="p-1 text-slate-500 hover:bg-slate-100 rounded-md cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </form>
               ) : (
                 <button
                   type="button"
                   onClick={() => {
                     setBudgetDraft(String(monthlyBudget));
+                    setEditingKpiBudget(false);
                     setEditingBudget(true);
                   }}
                   title="Editar orçamento mensal"
@@ -939,6 +1083,9 @@ export function FinancasView({
                 >
                   <span>Meta {formatBRL(monthlyBudget)}</span>
                   <Pencil className="w-3 h-3" />
+                  {budgetSaved && (
+                    <span className="text-[10px] font-medium text-emerald-700 ml-1">Salvo</span>
+                  )}
                 </button>
               )}
             </div>
@@ -986,6 +1133,21 @@ export function FinancasView({
                   </div>
                 );
               })}
+            </div>
+
+            <div className="mt-3 pt-3 border-t border-rose-100 space-y-1">
+              <div className="flex items-center justify-between text-sm font-semibold text-slate-900 tabular-nums">
+                <span>Total de gastos (mês)</span>
+                <span className="font-mono text-rose-700">{formatBRL(summary.monthSpent)}</span>
+              </div>
+              {summary.hasOtherMonths && (
+                <div className="flex items-center justify-between text-xs text-slate-500 tabular-nums">
+                  <span>Total geral (todos)</span>
+                  <span className="font-mono font-semibold text-slate-700">
+                    {formatBRL(summary.totalAllSpent)}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
 
@@ -1044,10 +1206,19 @@ export function FinancasView({
         {/* Expenses Statement */}
         <section className="lg:col-span-2 bg-white rounded-[20px] border border-rose-200/75 p-6 shadow-[0_1px_2px_rgba(136,19,55,0.04)]">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <h2 className="font-display text-base font-semibold text-slate-900 flex items-center gap-2">
-              <Wallet className="w-4 h-4 text-rose-600" />
-              <span>Extrato de gastos</span>
-            </h2>
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <h2 className="font-display text-base font-semibold text-slate-900 flex items-center gap-2">
+                <Wallet className="w-4 h-4 text-rose-600" />
+                <span>Extrato de gastos</span>
+              </h2>
+              <span className="text-xs text-slate-500 tabular-nums">
+                {filteredExpenses.length}{' '}
+                {filteredExpenses.length === 1 ? 'registro' : 'registros'} · Total:{' '}
+                <strong className="font-mono font-bold text-rose-700">
+                  {formatBRL(filteredTotal)}
+                </strong>
+              </span>
+            </div>
 
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -1189,6 +1360,19 @@ export function FinancasView({
               )
             )}
           </div>
+
+          {filteredExpenses.length > 0 && (
+            <div className="mt-4 pt-3.5 border-t border-rose-200/80 flex items-center justify-between gap-3">
+              <span className="text-sm font-medium text-slate-600">
+                {catFilter === 'Todas' && !expSearch.trim()
+                  ? 'Valor total de gastos'
+                  : `Total filtrado (${catFilter})`}
+              </span>
+              <span className="font-mono text-base font-bold text-rose-700 tabular-nums">
+                {formatBRL(filteredTotal)}
+              </span>
+            </div>
+          )}
         </section>
       </div>
     </div>

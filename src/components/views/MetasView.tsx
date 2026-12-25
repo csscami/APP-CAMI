@@ -824,15 +824,56 @@ export function MetasView({
 
                   {/* Next Action */}
                   <div className="mt-4 pt-3 border-t border-rose-100/80">
-                    <label className="block text-[11px] font-medium text-slate-400 mb-1">
-                      Próxima ação
-                    </label>
-                    <input
-                      type="text"
-                      value={g.nextAction}
-                      onChange={(e) => onUpdateGoal(g.id, { nextAction: e.target.value })}
-                      className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500 focus:bg-white"
-                    />
+                    <div className="flex items-center justify-between text-[11px] font-medium mb-1.5">
+                      <span className="text-slate-400">Próxima ação</span>
+                      {g.nextActionDone && (
+                        <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold">
+                          <Check className="w-3 h-3" />
+                          Concluída
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={Boolean(g.nextActionDone)}
+                        aria-label={
+                          g.nextActionDone
+                            ? `Desmarcar próxima ação de ${g.title}`
+                            : `Marcar próxima ação de ${g.title} como concluída`
+                        }
+                        title={g.nextActionDone ? 'Desmarcar' : 'Marcar como concluída'}
+                        disabled={!g.nextAction.trim()}
+                        onClick={() =>
+                          onUpdateGoal(g.id, { nextActionDone: !g.nextActionDone })
+                        }
+                        className={`w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
+                          g.nextActionDone
+                            ? 'bg-emerald-600 border-emerald-600 text-white'
+                            : 'bg-white border-rose-300 hover:border-rose-500 text-transparent'
+                        }`}
+                      >
+                        <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                      </button>
+                      <input
+                        type="text"
+                        value={g.nextAction}
+                        placeholder="Qual o próximo passo concreto?"
+                        onChange={(e) => {
+                          const nextVal = e.target.value;
+                          onUpdateGoal(g.id, {
+                            nextAction: nextVal,
+                            ...(!nextVal.trim() ? { nextActionDone: false } : {}),
+                          });
+                        }}
+                        className={`flex-1 min-w-0 px-3 py-1.5 text-xs border rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500 focus:bg-white transition-colors ${
+                          g.nextActionDone
+                            ? 'bg-emerald-50/50 border-emerald-200 text-slate-400 line-through'
+                            : 'bg-slate-50 border-slate-200 text-slate-800'
+                        }`}
+                      />
+                    </div>
                   </div>
                 </section>
               );

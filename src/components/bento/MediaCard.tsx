@@ -10,17 +10,30 @@ interface MediaCardProps {
 type MediaCardTab = 'Geral' | MediaType;
 const MEDIA_TABS: MediaCardTab[] = ['Geral', 'Livro', 'Série', 'Filme'];
 
+function isWishlistOnly(item: MediaItem): boolean {
+  if (
+    item.currentProgress >= item.totalProgress ||
+    item.status === 'Concluído' ||
+    item.status === 'Finalizado'
+  ) {
+    return false;
+  }
+  return item.currentProgress <= 0 || item.status === 'Não iniciado' || item.status === 'Na fila';
+}
+
 export function MediaCard({ media, onUpdateProgress }: MediaCardProps) {
   const [activeTab, setActiveTab] = useState<MediaCardTab>('Geral');
   const [editing, setEditing] = useState(false);
   const [draftVal, setDraftVal] = useState('');
   const [imgErrorIds, setImgErrorIds] = useState<Record<string, boolean>>({});
 
+  const shelfMedia = media.filter((m) => !isWishlistOnly(m));
+
   const activeItem =
     activeTab === 'Geral'
       ? undefined
-      : media.find((m) => m.type === activeTab && m.status === 'Em andamento') ??
-        media.find((m) => m.type === activeTab);
+      : shelfMedia.find((m) => m.type === activeTab && m.status === 'Em andamento') ??
+        shelfMedia.find((m) => m.type === activeTab);
 
   const pct = activeItem
     ? Math.min(
@@ -77,8 +90,13 @@ export function MediaCard({ media, onUpdateProgress }: MediaCardProps) {
         </div>
 
         {activeTab === 'Geral' ? (
-          <div className="mt-4 divide-y divide-rose-100/70">
-            {media.slice(0, 3).map((item) => {
+          shelfMedia.length === 0 ? (
+            <div className="py-10 text-center text-sm text-slate-400">
+              Nenhum livro, série ou filme em andamento.
+            </div>
+          ) : (
+            <div className="mt-4 divide-y divide-rose-100/70">
+              {shelfMedia.slice(0, 3).map((item) => {
               const itemPct = Math.min(
                 100,
                 Math.round((item.currentProgress / Math.max(1, item.totalProgress)) * 100)
@@ -117,6 +135,8 @@ export function MediaCard({ media, onUpdateProgress }: MediaCardProps) {
                     </div>
                     <p className="text-[11px] text-slate-400 truncate">
                       {item.type} · {item.currentProgress}/{item.totalProgress} {item.unitLabel}
+                      {item.rating ? ` · ★ ${item.rating}/5` : ''}
+                      {(item.comments?.length ?? 0) > 0 ? ` · ${item.comments!.length} notas` : ''}
                     </p>
                     <div className="mt-1.5 h-1.5 w-full bg-rose-100/70 rounded-full overflow-hidden">
                       <div
@@ -128,10 +148,11 @@ export function MediaCard({ media, onUpdateProgress }: MediaCardProps) {
                 </button>
               );
             })}
-          </div>
+            </div>
+          )
         ) : !activeItem ? (
           <div className="py-12 text-center text-sm text-slate-400">
-            Nenhum título cadastrado em {activeTab}.
+            Nenhum título em andamento em {activeTab}.
           </div>
         ) : (
           <div className="mt-5 flex gap-4">
@@ -162,6 +183,7 @@ export function MediaCard({ media, onUpdateProgress }: MediaCardProps) {
               <div>
                 <p className="text-xs text-slate-400">
                   {activeItem.type} · {activeItem.status}
+                  {activeItem.rating ? ` · ★ ${activeItem.rating}/5` : ''}
                 </p>
                 <h3 className="font-display text-base font-semibold text-slate-900 leading-snug mt-0.5 line-clamp-2">
                   {activeItem.title}
