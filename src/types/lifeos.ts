@@ -13,6 +13,9 @@ export type NavTab =
   | 'Estudos'
   | 'Carreira'
   | 'Entretenimento'
+  | 'Tarot'
+  | 'Sudoku'
+  | 'Recreio'
   | 'Ajustes';
 
 export const NAV_TABS: NavTab[] = [
@@ -30,6 +33,9 @@ export const NAV_TABS: NavTab[] = [
   'Estudos',
   'Carreira',
   'Entretenimento',
+  'Tarot',
+  'Sudoku',
+  'Recreio',
   'Ajustes',
 ];
 

@@ -1,21 +1,170 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Cormorant Garamond", Georgia, serif;
   --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Paleta global harmonizada: rosa-pó, malva antigo, carimbo bordô e nanquim */
+  --color-rose-50: #f8eff1;
+  --color-rose-100: #f1dfe4;
+  --color-rose-200: #e2c5ce;
+  --color-rose-300: #d1a7b4;
+  --color-rose-400: #bd8696;
+  --color-rose-500: #a86477;
+  --color-rose-600: #9d3a49;
+  --color-rose-700: #822c3a;
+  --color-rose-800: #5d212c;
+  --color-rose-900: #3d1d24;
+  --color-rose-950: #241b1e;
+
+  --color-pink-50: #f9eff2;
+  --color-pink-100: #f2dfe6;
+  --color-pink-200: #e5c6d2;
+  --color-pink-500: #bf7d92;
+  --color-pink-600: #a3536b;
+
+  /* Tons neutros quentes de papel & tinta espresso em vez de cinza frio */
+  --color-slate-50: #f7f1e7;
+  --color-slate-100: #efe6da;
+  --color-slate-200: #dfd2c4;
+  --color-slate-300: #c8b7a8;
+  --color-slate-400: #8c7572;
+  --color-slate-500: #6e5756;
+  --color-slate-600: #543f41;
+  --color-slate-700: #3e2d30;
+  --color-slate-800: #2e2225;
+  --color-slate-900: #231b1e;
+  --color-slate-950: #1b1417;
+
+  /* Aquarelas suaves para gráficos e status (saúde, fitness, hábitos) */
+  --color-emerald-50: #edf3ee;
+  --color-emerald-100: #dbe7de;
+  --color-emerald-500: #6a9176;
+  --color-emerald-600: #4c7359;
+  --color-emerald-700: #395547;
+
+  --color-amber-50: #f8f1e4;
+  --color-amber-100: #f0e2c9;
+  --color-amber-500: #c29b60;
+  --color-amber-600: #a47b40;
+
+  --color-sky-50: #edf2f5;
+  --color-sky-100: #dbe4ea;
+  --color-sky-500: #7f9fb3;
+  --color-sky-600: #5d7e93;
+  --color-sky-700: #466274;
+
+  --color-indigo-50: #f0eef4;
+  --color-indigo-100: #e0dce8;
+  --color-indigo-300: #b2a7c4;
+  --color-indigo-500: #7c6f94;
+
+  --color-purple-50: #f3edf2;
+  --color-purple-100: #e6dbe4;
+  --color-purple-600: #7c5674;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
-    color: #26131d;
-    background-color: #fdf5f7;
+    color: #241b1e;
+    background-color: #f3e6e4;
+    background-image:
+      radial-gradient(ellipse at 8% 6%, rgba(225, 178, 192, 0.52) 0%, transparent 44%),
+      radial-gradient(ellipse at 92% 14%, rgba(196, 209, 202, 0.34) 0%, transparent 40%),
+      radial-gradient(ellipse at 82% 88%, rgba(214, 166, 180, 0.45) 0%, transparent 46%),
+      radial-gradient(ellipse at 16% 86%, rgba(238, 224, 200, 0.68) 0%, transparent 45%),
+      linear-gradient(128deg, transparent 22%, rgba(238, 186, 210, 0.13) 38%, rgba(182, 214, 228, 0.11) 46%, transparent 58%),
+      radial-gradient(rgba(72, 48, 42, 0.055) 0.85px, transparent 1px),
+      radial-gradient(rgba(148, 110, 96, 0.04) 1.35px, transparent 1.7px);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 18px 18px, 46px 46px;
+    background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 9px 13px;
+    background-attachment: fixed;
   }
 
-  h1, h2, h3, h4, .font-display {
-    font-family: var(--font-display);
+  body {
+    background: transparent;
+    color: #241b1e;
   }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: 0.01em;
+  }
+
+  /* Campos de formulário harmonizados como papel de caderno */
+  input[type="text"],
+  input[type="number"],
+  input[type="date"],
+  input[type="time"],
+  input[type="email"],
+  input[type="url"],
+  input[type="search"],
+  select,
+  textarea {
+    background-color: #fbf6ec;
+    border-color: rgba(36, 27, 30, 0.35);
+    color: #241b1e;
+  }
+
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline-color: #9d3a49;
+  }
+}
+
+/* Harmoniza todos os cartões brancos padrão do app para papel creme pontilhado + traço de tinta */
+main section.bg-white,
+main article.bg-white,
+main div.bg-white[class*="rounded-2xl"],
+main div.bg-white[class*="rounded-[20px]"],
+div.fixed div.bg-white[class*="rounded-2xl"],
+div.fixed div.bg-white[class*="rounded-[20px]"],
+div.fixed div.bg-white[class*="rounded-[24px]"] {
+  background-color: #faf4e8;
+  background-image:
+    radial-gradient(rgba(128, 96, 74, 0.052) 0.85px, transparent 1.1px),
+    radial-gradient(rgba(176, 134, 108, 0.045) 1.4px, transparent 1.8px),
+    radial-gradient(ellipse at 100% 0%, rgba(228, 190, 202, 0.22) 0%, transparent 48%);
+  background-size: 19px 19px, 51px 51px, 100% 100%;
+  background-position: 0 0, 11px 17px, 0 0;
+  border-color: rgba(36, 27, 30, 0.44);
+  box-shadow:
+    3px 3px 0 rgba(36, 27, 30, 0.075),
+    0 8px 22px rgba(92, 56, 68, 0.065);
+}
+
+/* Botões principais em bordô carimbo com borda de nanquim sutil (apenas bg-rose-600 direto, não hover:bg-rose-600) */
+main button.bg-rose-600,
+header button.bg-rose-600,
+div.fixed button.bg-rose-600 {
+  background-color: #9d3a49;
+  border: 1.5px solid #241b1e;
+  box-shadow: 2px 2px 0 rgba(36, 27, 30, 0.82);
+  transition: transform 90ms ease, box-shadow 90ms ease, background-color 150ms ease;
+}
+
+main button.bg-rose-600:hover:not(:disabled),
+header button.bg-rose-600:hover:not(:disabled),
+div.fixed button.bg-rose-600:hover:not(:disabled) {
+  background-color: #872e3c;
+}
+
+main button.bg-rose-600:active:not(:disabled),
+header button.bg-rose-600:active:not(:disabled),
+div.fixed button.bg-rose-600:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 rgba(36, 27, 30, 0.82);
+}
+
+/* Moldura delicada pontilhada / rendada inspirada nas referências */
+.cami-lace-border {
+  background-image: radial-gradient(circle at 6px 100%, transparent 4.5px, rgba(36, 27, 30, 0.25) 4.8px, rgba(36, 27, 30, 0.25) 5.8px, transparent 6px);
+  background-size: 12px 7px;
+  background-repeat: repeat-x;
+  height: 7px;
 }
 
 .tabular-nums {
@@ -37,4 +186,333 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* =========================================================
+ * Máquina de Tarot — Estética papel antigo, tinta & rosa-pó
+ * ========================================================= */
+.font-tarot-display {
+  font-family: "Cormorant Garamond", Georgia, serif;
+}
+
+.font-tarot-serif {
+  font-family: "Cormorant Garamond", Georgia, serif;
+}
+
+.font-tarot-script {
+  font-family: "Pinyon Script", "Caveat", cursive;
+}
+
+.font-tarot-hand {
+  font-family: "Caveat", cursive;
+}
+
+/* Fundo nostálgico inspirado em papel envelhecido, tapete rosa-pó e flash suave */
+.tarot-zine-stage {
+  background-color: #f3e6e4;
+  background-image:
+    radial-gradient(ellipse at 14% 12%, rgba(225, 178, 192, 0.55) 0%, transparent 46%),
+    radial-gradient(ellipse at 86% 22%, rgba(196, 209, 202, 0.38) 0%, transparent 42%),
+    radial-gradient(ellipse at 72% 84%, rgba(214, 166, 180, 0.48) 0%, transparent 48%),
+    radial-gradient(ellipse at 22% 88%, rgba(238, 224, 200, 0.72) 0%, transparent 45%),
+    /* Luz prismática sutil como na foto de referência */
+    linear-gradient(128deg, transparent 24%, rgba(238, 186, 210, 0.14) 38%, rgba(182, 214, 228, 0.12) 45%, transparent 56%),
+    radial-gradient(rgba(72, 48, 42, 0.065) 0.85px, transparent 1px),
+    radial-gradient(rgba(148, 110, 96, 0.045) 1.4px, transparent 1.7px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 17px 17px, 43px 43px;
+  background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 9px 13px;
+}
+
+/* Textura de papel creme envelhecido com manchinhas discretas */
+.tarot-parchment {
+  background-color: #f7f0e1;
+  background-image:
+    radial-gradient(rgba(130, 98, 72, 0.07) 0.9px, transparent 1.1px),
+    radial-gradient(rgba(168, 126, 94, 0.08) 1.6px, transparent 2px),
+    radial-gradient(ellipse at 12% 8%, rgba(226, 186, 198, 0.28) 0%, transparent 52%),
+    radial-gradient(ellipse at 88% 92%, rgba(212, 188, 154, 0.22) 0%, transparent 50%);
+  background-size: 19px 19px, 53px 53px, 100% 100%, 100% 100%;
+  background-position: 0 0, 14px 19px, 0 0, 0 0;
+}
+
+/* Corpo vintage creme/porcelana e rosa-pó com traço de tinta nanquim */
+.tarot-machine-body {
+  background-color: #f7efe2;
+  background-image:
+    radial-gradient(ellipse at 20% 0%, rgba(232, 190, 202, 0.35) 0%, transparent 58%),
+    radial-gradient(ellipse at 88% 100%, rgba(214, 193, 168, 0.28) 0%, transparent 54%),
+    radial-gradient(rgba(96, 68, 56, 0.055) 0.9px, transparent 1.1px);
+  background-size: 100% 100%, 100% 100%, 15px 15px;
+  border: 2px solid #241b1e;
+  box-shadow:
+    6px 6px 0 rgba(36, 27, 30, 0.14),
+    0 22px 46px rgba(92, 56, 68, 0.16),
+    inset 0 0 0 3px #f7efe2,
+    inset 0 0 0 4px rgba(36, 27, 30, 0.32);
+}
+
+/* Telinha retrô suavizada em aquarela sálvia-papel com tinta nanquim */
+.tarot-lcd-screen {
+  background-color: #ebf0e6;
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(57, 85, 71, 0.045) 0px,
+      rgba(57, 85, 71, 0.045) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    radial-gradient(ellipse at center, #eef3e9 0%, #e1e8dc 100%);
+  border: 1.5px solid #241b1e;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    2px 2px 0 rgba(36, 27, 30, 0.14);
+}
+
+/* Botão físico rosa-pó com contorno de tinta preta */
+.tarot-button-physical {
+  border: 2px solid #241b1e;
+  box-shadow:
+    0 4px 0 #241b1e,
+    0 8px 18px rgba(84, 46, 58, 0.18),
+    inset 0 1px 0 rgba(255, 245, 248, 0.65);
+  transition: transform 90ms ease, box-shadow 90ms ease, filter 150ms ease;
+}
+
+.tarot-button-physical:hover:not(:disabled) {
+  filter: brightness(0.97);
+}
+
+.tarot-button-physical:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 #241b1e,
+    0 2px 6px rgba(84, 46, 58, 0.18);
+}
+
+/* Botão físico creme/tinta para ações secundárias e destaque */
+.tarot-button-brass {
+  border: 2px solid #241b1e;
+  box-shadow:
+    0 4px 0 #241b1e,
+    0 6px 14px rgba(84, 46, 58, 0.14),
+    inset 0 1px 0 rgba(255, 252, 245, 0.85);
+  transition: transform 90ms ease, box-shadow 90ms ease, filter 150ms ease;
+}
+
+.tarot-button-brass:hover:not(:disabled) {
+  filter: brightness(0.97);
+}
+
+.tarot-button-brass:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 #241b1e,
+    0 2px 6px rgba(84, 46, 58, 0.14);
+}
+
+/* Carimbo vermelho sutil estilo cédula/zine */
+.tarot-ink-stamp {
+  color: #a43b49;
+  border: 1.5px dashed rgba(164, 59, 73, 0.58);
+  letter-spacing: 0.14em;
+}
+
+/* Tremida mecânica sutil durante a consulta */
+@keyframes tarot-shake {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  15% { transform: translate3d(-1.5px, 0.8px, 0) rotate(-0.22deg); }
+  30% { transform: translate3d(1.5px, -0.7px, 0) rotate(0.2deg); }
+  45% { transform: translate3d(-1px, -0.9px, 0) rotate(-0.15deg); }
+  60% { transform: translate3d(1.4px, 0.6px, 0) rotate(0.18deg); }
+  75% { transform: translate3d(-1.2px, 0.4px, 0) rotate(-0.12deg); }
+  90% { transform: translate3d(0.8px, -0.5px, 0) rotate(0.08deg); }
+}
+
+.animate-tarot-shake {
+  animation: tarot-shake 0.34s linear infinite;
+}
+
+/* Virada de plaquinha do visor split-flap */
+@keyframes tarot-flap-flip {
+  0% {
+    transform: perspective(680px) rotateX(-78deg);
+    filter: brightness(0.84);
+  }
+  58% {
+    transform: perspective(680px) rotateX(9deg);
+    filter: brightness(1.01);
+  }
+  100% {
+    transform: perspective(680px) rotateX(0deg);
+    filter: brightness(1);
+  }
+}
+
+.animate-tarot-flap {
+  transform-origin: center center;
+  animation: tarot-flap-flip 170ms cubic-bezier(0.2, 0.72, 0.25, 1) forwards;
+}
+
+/* Revelação da carta saindo da máquina */
+@keyframes tarot-card-emerge {
+  0% {
+    opacity: 0;
+    transform: translateY(-24px) scale(0.94);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(3px) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-tarot-card-emerge {
+  animation: tarot-card-emerge 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Impressão lenta do recibo térmico */
+@keyframes tarot-receipt-print {
+  0% {
+    transform: translateY(-92%);
+    opacity: 0.4;
+  }
+  100% {
+    transform: translateY(0%);
+    opacity: 1;
+  }
+}
+
+.animate-tarot-receipt-print {
+  animation: tarot-receipt-print 2.2s cubic-bezier(0.22, 0.65, 0.32, 1) forwards;
+}
+
+/* Borda serrilhada do papel térmico creme */
+.tarot-receipt-paper {
+  background-color: #faf4e7;
+  background-image:
+    radial-gradient(rgba(115, 86, 68, 0.055) 1px, transparent 0),
+    radial-gradient(ellipse at top right, rgba(226, 184, 198, 0.22) 0%, transparent 52%),
+    linear-gradient(180deg, rgba(206, 188, 166, 0.22) 0%, transparent 16%, transparent 86%, rgba(202, 182, 158, 0.22) 100%);
+  background-size: 7px 7px, 100% 100%, 100% 100%;
+  box-shadow:
+    0 16px 36px rgba(72, 42, 52, 0.2),
+    0 2px 8px rgba(36, 27, 30, 0.14);
+}
+
+.tarot-zigzag-bottom {
+  background-image:
+    linear-gradient(135deg, #faf4e7 50%, transparent 50%),
+    linear-gradient(225deg, #faf4e7 50%, transparent 50%);
+  background-position: 0 0;
+  background-size: 14px 14px;
+  background-repeat: repeat-x;
+  height: 10px;
+}
+
+.tarot-zigzag-top {
+  background-image:
+    linear-gradient(45deg, #faf4e7 50%, transparent 50%),
+    linear-gradient(315deg, #faf4e7 50%, transparent 50%);
+  background-position: 0 100%;
+  background-size: 14px 14px;
+  background-repeat: repeat-x;
+  height: 8px;
+}
+
+/* Impressão isolada apenas do recibo térmico */
+@media print {
+  body.tarot-printing * {
+    visibility: hidden !important;
+  }
+  body.tarot-printing .tarot-receipt-printable,
+  body.tarot-printing .tarot-receipt-printable * {
+    visibility: visible !important;
+  }
+  body.tarot-printing .tarot-receipt-printable {
+    position: fixed !important;
+    left: 50% !important;
+    top: 12mm !important;
+    transform: translateX(-50%) !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    width: 80mm !important;
+    max-width: 92vw !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body.tarot-printing .tarot-receipt-paper {
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+  body.tarot-printing .tarot-zigzag-top,
+  body.tarot-printing .tarot-zigzag-bottom {
+    display: none !important;
+  }
+}
+
+/* =========================================================
+ * Recreio — Animações delicadas (respeitam reduced-motion)
+ * ========================================================= */
+@keyframes recreio-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+.animate-recreio-float {
+  animation: recreio-float 5.2s ease-in-out infinite;
+}
+
+@keyframes recreio-twinkle {
+  0%, 100% { opacity: 0.92; transform: scale(1); }
+  50% { opacity: 0.55; transform: scale(0.94); }
+}
+
+.animate-recreio-twinkle {
+  transform-origin: center center;
+  animation: recreio-twinkle 3.2s ease-in-out infinite;
+}
+
+@keyframes recreio-steam {
+  0% { transform: translateY(3px); opacity: 0.28; }
+  50% { transform: translateY(-4px); opacity: 0.62; }
+  100% { transform: translateY(-10px); opacity: 0.1; }
+}
+
+.animate-recreio-steam {
+  animation: recreio-steam 3.6s ease-in-out infinite;
+}
+
+@keyframes recreio-glow {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+
+.animate-recreio-glow {
+  animation: recreio-glow 3.8s ease-in-out infinite;
+}
+
+@keyframes recreio-pop {
+  0% { transform: scale(0.92); opacity: 0; }
+  65% { transform: scale(1.03); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.animate-recreio-pop {
+  animation: recreio-pop 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes recreio-stamp-press {
+  0% { opacity: 0; transform: translate(-50%, 18px) scale(1.08) rotate(-2deg); }
+  55% { opacity: 1; transform: translate(-50%, -2px) scale(0.98) rotate(0.5deg); }
+  100% { opacity: 1; transform: translate(-50%, 0) scale(1) rotate(0deg); }
+}
+
+.animate-recreio-stamp-press {
+  animation: recreio-stamp-press 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }

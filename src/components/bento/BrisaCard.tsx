@@ -81,7 +81,7 @@ export function BrisaCard({
         <div className="flex items-center justify-between gap-2">
           <div>
             <h2 className="font-display text-base font-semibold text-slate-900 flex items-center gap-2">
-              <span className="w-6 h-6 rounded-lg bg-[#E3F1DC] text-[#163A22] inline-flex items-center justify-center">
+              <span className="w-6 h-6 rounded-lg bg-[#e6ede3] text-[#395243] inline-flex items-center justify-center">
                 <Cigarette className="w-3.5 h-3.5" />
               </span>
               <span>Brisa</span>
@@ -98,7 +98,7 @@ export function BrisaCard({
               setModalMode('session');
               setModalOpen(true);
             }}
-            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-[#163A22] hover:bg-[#1F4E2E] rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-[#395243] hover:bg-[#4a6855] rounded-lg transition-colors whitespace-nowrap cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Registrar</span>
@@ -106,8 +106,8 @@ export function BrisaCard({
         </div>
 
         {/* Mini weekly pattern strip */}
-        <div className="mt-4 p-3 rounded-2xl bg-[#F6F9F4] border border-[#E2EBDE]">
-          <div className="flex items-center justify-between text-[11px] text-[#4A6150] mb-2 tabular-nums">
+        <div className="mt-4 p-3 rounded-2xl bg-[#f5f0e7] border border-[#e3e8dd]">
+          <div className="flex items-center justify-between text-[11px] text-[#5a7060] mb-2 tabular-nums">
             <span>Seus padrões</span>
             <span>
               {patterns.peakHour !== null ? `Pico: ${patterns.peakHour}h` : 'Sem registros'}
@@ -128,12 +128,12 @@ export function BrisaCard({
                   <div className="w-full flex-1 flex items-end">
                     <div
                       className={`w-full rounded ${
-                        count > 0 ? 'bg-[#163A22]' : 'bg-[#D6E1D2]'
+                        count > 0 ? 'bg-[#395243]' : 'bg-[#d7ded2]'
                       }`}
                       style={{ height: `${heightPct}%` }}
                     />
                   </div>
-                  <span className="text-[10px] font-medium text-[#5B7562] leading-none">
+                  <span className="text-[10px] font-medium text-[#687b6b] leading-none">
                     {BRISA_WEEKDAY_INITIALS[idx]}
                   </span>
                 </div>
@@ -156,18 +156,18 @@ export function BrisaCard({
                 return (
                   <div
                     key={`s-${s.id}`}
-                    className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-[#FAFBF9] border border-[#E6EEE2]"
+                    className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-[#faf4e8] border border-[#e8ede4]"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-8 h-8 rounded-lg bg-[#E3F1DC] text-[#163A22] flex items-center justify-center shrink-0">
+                      <div className="w-8 h-8 rounded-lg bg-[#e6ede3] text-[#395243] flex items-center justify-center shrink-0">
                         <Cigarette className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold text-[#163A22] truncate tabular-nums">
+                        <p className="text-xs font-semibold text-[#395243] truncate tabular-nums">
                           {s.type}
                           {s.grams > 0 ? ` · ${formatGramsPT(s.grams)}` : ''}
                         </p>
-                        <p className="text-[11px] text-[#546B59] truncate">{subtitle}</p>
+                        <p className="text-[11px] text-[#627666] truncate">{subtitle}</p>
                       </div>
                     </div>
                     <div className="flex flex-col items-end shrink-0 gap-0.5">
@@ -183,7 +183,7 @@ export function BrisaCard({
                           }`}
                         />
                       </button>
-                      <span className="text-[10px] text-[#5B7562] tabular-nums">{s.time}</span>
+                      <span className="text-[10px] text-[#687b6b] tabular-nums">{s.time}</span>
                     </div>
                   </div>
                 );
@@ -193,17 +193,17 @@ export function BrisaCard({
               return (
                 <div
                   key={`p-${p.id}`}
-                  className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-[#FAFBF9] border border-[#E6EEE2]"
+                  className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-[#faf4e8] border border-[#e8ede4]"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-800 flex items-center justify-center shrink-0">
                       <ShoppingBag className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold text-[#163A22] truncate tabular-nums">
+                      <p className="text-xs font-semibold text-[#395243] truncate tabular-nums">
                         {p.title?.trim() || 'Compra'} · {formatGramsPT(p.grams)}
                       </p>
-                      <p className="text-[11px] text-[#546B59] truncate tabular-nums">
+                      <p className="text-[11px] text-[#627666] truncate tabular-nums">
                         {p.material}
                         {p.price > 0 ? ` · ${formatBRL(p.price)}` : ''}
                       </p>
@@ -222,7 +222,7 @@ export function BrisaCard({
                         }`}
                       />
                     </button>
-                    <span className="text-[10px] text-[#5B7562] tabular-nums">{p.time}</span>
+                    <span className="text-[10px] text-[#687b6b] tabular-nums">{p.time}</span>
                   </div>
                 </div>
               );
@@ -239,7 +239,7 @@ export function BrisaCard({
         <button
           type="button"
           onClick={onOpenBrisaTab}
-          className="text-xs font-semibold text-[#163A22] hover:underline underline-offset-2 cursor-pointer"
+          className="text-xs font-semibold text-[#395243] hover:underline underline-offset-2 cursor-pointer"
         >
           Ver aba Brisa
         </button>

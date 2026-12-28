@@ -64,6 +64,12 @@ import {
   stableStringify,
   stripUndefined,
 } from '../utils/firestoreSync';
+import {
+  exportRecreioBackupData,
+  importRecreioBackupData,
+  recordMediaActivity,
+  recordTaskCompleted,
+} from '../utils/recreioStorage';
 
 const STORAGE_KEY = 'life_os_ptbr_state_v1';
 export type SyncStatus = 'local' | 'connecting' | 'synced' | 'error';
@@ -751,10 +757,19 @@ export function useLifeOSStore() {
   );
 
   const toggleTask = useCallback((taskId: string) => {
-    setState((prev) => ({
-      ...prev,
-      tasks: prev.tasks.map((t) => (t.id === taskId ? { ...t, completed: !t.completed } : t)),
-    }));
+    setState((prev) => {
+      const target = prev.tasks.find((t) => t.id === taskId);
+      if (target && !target.completed) {
+        window.setTimeout(
+          () => recordTaskCompleted(target.id, target.title, target.priority),
+          0
+        );
+      }
+      return {
+        ...prev,
+        tasks: prev.tasks.map((t) => (t.id === taskId ? { ...t, completed: !t.completed } : t)),
+      };
+    });
   }, []);
 
   const deleteTask = useCallback((taskId: string) => {
@@ -1004,6 +1019,9 @@ export function useLifeOSStore() {
       media: prev.media.map((m) => {
         if (m.id !== mediaId) return m;
         const clamped = Math.max(0, Math.min(m.totalProgress, Math.round(newProgress)));
+        if (clamped !== m.currentProgress && clamped > 0) {
+          window.setTimeout(() => recordMediaActivity(m.id, m.title), 0);
+        }
         const nextStatus =
           clamped <= 0
             ? 'Não iniciado'
@@ -1496,12 +1514,19 @@ export function useLifeOSStore() {
   }, []);
 
   const exportBackupJSON = useCallback((): string => {
-    return JSON.stringify(state, null, 2);
+    return JSON.stringify(
+      {
+        ...state,
+        recreio: exportRecreioBackupData(),
+      },
+      null,
+      2
+    );
   }, [state]);
 
   const importBackupJSON = useCallback((jsonText: string): { ok: boolean; error?: string } => {
     try {
-      const parsed = JSON.parse(jsonText) as Partial<LifeOSState>;
+      const parsed = JSON.parse(jsonText) as Partial<LifeOSState> & { recreio?: unknown };
       if (!parsed || typeof parsed !== 'object' || !parsed.profile || !Array.isArray(parsed.tasks)) {
         return { ok: false, error: 'Arquivo JSON inválido para o formato do Cami.' };
       }
@@ -1532,6 +1557,9 @@ export function useLifeOSStore() {
         brisaSessions: Array.isArray(parsed.brisaSessions) ? parsed.brisaSessions : [],
         brisaPurchases: Array.isArray(parsed.brisaPurchases) ? parsed.brisaPurchases : [],
       });
+      if (parsed.recreio) {
+        importRecreioBackupData(parsed.recreio);
+      }
       return { ok: true };
     } catch {
       return { ok: false, error: 'Não foi possível ler o JSON. Verifique a formatação.' };

@@ -13,6 +13,16 @@ interface TopNavProps {
   onSignInGoogle: () => void;
 }
 
+const RECREIO_CHILD_TABS: NavTab[] = [
+  'Entretenimento',
+  'Tarot',
+  'Sudoku',
+  'Metas',
+  'Diário',
+];
+const SAUDE_CHILD_TABS: NavTab[] = ['Fitness', 'Nutrição'];
+const HIDDEN_TOP_NAV_TABS: NavTab[] = [...RECREIO_CHILD_TABS, ...SAUDE_CHILD_TABS];
+
 export function TopNav({
   activeTab,
   onSelectTab,
@@ -22,44 +32,50 @@ export function TopNav({
   authBusy = false,
   onSignInGoogle,
 }: TopNavProps) {
-  const firstName = user?.displayName?.split(' ')[0] || 'Conta';
   const brandLabel = panelName?.trim() || 'Cami';
+  const visibleTabs = NAV_TABS.filter((tab) => !HIDDEN_TOP_NAV_TABS.includes(tab));
 
   return (
-    <header className="sticky top-0 z-30 bg-[#FDF5F7]/95 backdrop-blur-sm border-b border-rose-200/70">
+    <header className="sticky top-0 z-30 bg-[#f6ece9]/92 backdrop-blur-sm border-b border-dashed border-[#241b1e]/35">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between gap-4 sm:gap-6 h-14">
+        <div className="flex items-center justify-between gap-4 sm:gap-6 h-[60px]">
           <button
             type="button"
             onClick={() => onSelectTab('Início')}
-            className="font-display text-lg font-bold tracking-tight text-rose-950 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 rounded"
+            className="inline-flex items-center gap-1.5 font-tarot-script text-[34px] leading-none text-[#231b1e] whitespace-nowrap shrink-0 cursor-pointer hover:text-[#9d3a49] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9d3a49] rounded pr-1"
           >
-            {brandLabel}
+            <span>{brandLabel}</span>
+            <span aria-hidden="true" className="text-[#9d3a49] text-[13px] font-serif -mt-2">
+              ✶
+            </span>
           </button>
 
           <nav
             aria-label="Navegação principal"
-            className="flex items-center gap-1 overflow-x-auto no-scrollbar py-1 min-w-0"
+            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 min-w-0"
           >
-            {NAV_TABS.map((tab) => {
-              const isActive = activeTab === tab;
+            {visibleTabs.map((tab) => {
+              const isActive =
+                activeTab === tab ||
+                (tab === 'Recreio' && RECREIO_CHILD_TABS.includes(activeTab)) ||
+                (tab === 'Saúde' && SAUDE_CHILD_TABS.includes(activeTab));
               return (
                 <button
                   key={tab}
                   type="button"
                   onClick={() => onSelectTab(tab)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`relative px-2.5 py-1.5 text-[13px] font-medium whitespace-nowrap shrink-0 rounded-lg transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 ${
+                  className={`relative px-2.5 py-1.5 text-[13px] whitespace-nowrap shrink-0 rounded-lg transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9d3a49] ${
                     isActive
-                      ? 'text-rose-950 bg-white shadow-[0_1px_2px_rgba(136,19,55,0.08)] font-semibold'
-                      : 'text-rose-900/60 hover:text-rose-950 hover:bg-rose-100/60'
+                      ? 'text-[#231b1e] bg-[#faf4e8] border border-[#241b1e]/75 shadow-[2px_2px_0_rgba(36,27,30,0.14)] font-semibold'
+                      : 'text-[#5b4346] border border-transparent hover:text-[#231b1e] hover:bg-[#f2dfe4]/70 hover:border-[#241b1e]/20 font-medium'
                   }`}
                 >
-                  {tab}
+                  {tab === 'Recreio' ? 'Journal' : tab}
                   {isActive && (
                     <span
                       aria-hidden="true"
-                      className="absolute left-2.5 right-2.5 -bottom-[1px] h-[2px] bg-rose-600 rounded-full"
+                      className="absolute left-2 right-2 bottom-[2px] h-[1.5px] bg-[#9d3a49]/80 rounded-full"
                     />
                   )}
                 </button>
@@ -73,29 +89,29 @@ export function TopNav({
                 type="button"
                 onClick={() => onSelectTab('Ajustes')}
                 title="Gerenciar sincronização na nuvem"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-rose-950 bg-white border border-rose-200/80 hover:bg-rose-50 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                aria-label="Gerenciar sincronização na nuvem"
+                className="inline-flex items-center justify-center p-2 text-[#231b1e] bg-[#faf4e8] border border-[#241b1e]/70 shadow-[2px_2px_0_rgba(36,27,30,0.12)] hover:bg-[#f3e4e7] rounded-lg transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9d3a49]"
               >
                 {syncStatus === 'connecting' ? (
-                  <Loader2 className="w-3.5 h-3.5 text-rose-600 animate-spin" />
+                  <Loader2 className="w-4 h-4 text-[#9d3a49] animate-spin" />
                 ) : (
-                  <Cloud className="w-3.5 h-3.5 text-rose-600" />
+                  <Cloud className="w-4 h-4 text-[#9d3a49]" />
                 )}
-                <span className="hidden sm:inline">{firstName}</span>
-                <span className="sm:hidden">Nuvem</span>
               </button>
             ) : (
               <button
                 type="button"
                 disabled={authBusy}
                 onClick={onSignInGoogle}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                title={authBusy ? 'Entrando...' : 'Sincronizar'}
+                aria-label={authBusy ? 'Entrando na nuvem' : 'Sincronizar'}
+                className="inline-flex items-center justify-center p-2 text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-60 rounded-lg transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9d3a49]"
               >
                 {authBusy ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
-                  <Cloud className="w-3.5 h-3.5" />
+                  <Cloud className="w-4 h-4" />
                 )}
-                <span>{authBusy ? 'Entrando...' : 'Sincronizar'}</span>
               </button>
             )}
           </div>

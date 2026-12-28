@@ -561,13 +561,13 @@ function WishlistCompactRow({
           <p className="text-[11px] text-rose-700/90 truncate mt-0.5">{item.wishlistNote}</p>
         )}
 
-        <div className="mt-1.5">
+        <div className="mt-2">
           <button
             type="button"
             onClick={() => onStartMedia(item.id)}
-            className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium text-rose-700 bg-rose-50 hover:bg-rose-600 hover:text-white border border-rose-200/80 rounded-md transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-1 text-[11.5px] font-medium text-[#7b2533] bg-[#f8ecee] hover:bg-[#f0d8de] border border-[#9d3a49]/35 rounded-full transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Play className="w-2.5 h-2.5" />
+            <Play className="w-2.5 h-2.5 fill-[#7b2533]/20" />
             <span>
               {item.type === 'Livro'
                 ? compact
@@ -838,9 +838,9 @@ function MediaLibraryCard({
               <button
                 type="button"
                 onClick={() => onUpdateProgress(item.id, 1)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1 text-[11.5px] font-medium text-[#7b2533] bg-[#f8ecee] hover:bg-[#f0d8de] border border-[#9d3a49]/35 rounded-full transition-colors cursor-pointer whitespace-nowrap"
               >
-                <Play className="w-3 h-3" />
+                <Play className="w-3 h-3 fill-[#7b2533]/20" />
                 <span>{item.type === 'Livro' ? 'Começar leitura' : 'Começar a assistir'}</span>
               </button>
             </div>

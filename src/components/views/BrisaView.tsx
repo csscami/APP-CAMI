@@ -165,7 +165,7 @@ export function BrisaView({
           <button
             type="button"
             onClick={() => openNewModal('purchase')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#163A22] bg-white border border-[#C8DAC2] hover:bg-[#F1F6EE] rounded-xl transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#395243] bg-white border border-[#cdd8ca] hover:bg-[#f2efe7] rounded-xl transition-colors cursor-pointer"
           >
             <ShoppingBag className="w-3.5 h-3.5" />
             <span>Compra</span>
@@ -173,7 +173,7 @@ export function BrisaView({
           <button
             type="button"
             onClick={() => openNewModal('session')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#163A22] hover:bg-[#1F4E2E] rounded-xl transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#395243] hover:bg-[#4a6855] rounded-xl transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Registrar sessão</span>
@@ -183,47 +183,47 @@ export function BrisaView({
 
       {/* Compact Summary Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <section className="bg-white rounded-[20px] border border-[#DCE6D8] p-4 shadow-[0_1px_2px_rgba(22,58,34,0.04)]">
+        <section className="bg-white rounded-[20px] border border-[#dce2d7] p-4 shadow-[0_1px_2px_rgba(22,58,34,0.04)]">
           <span className="text-xs text-slate-500">Hoje</span>
-          <p className="font-display text-xl font-bold text-[#163A22] mt-1 tabular-nums">
+          <p className="font-display text-xl font-bold text-[#395243] mt-1 tabular-nums">
             {stats.todayCount} {stats.todayCount === 1 ? 'sessão' : 'sessões'}
           </p>
-          <p className="text-[11px] text-[#5B7562] mt-0.5 tabular-nums">
+          <p className="text-[11px] text-[#687b6b] mt-0.5 tabular-nums">
             {formatGramsPT(stats.todayGrams)} no total
           </p>
         </section>
 
-        <section className="bg-white rounded-[20px] border border-[#DCE6D8] p-4 shadow-[0_1px_2px_rgba(22,58,34,0.04)]">
+        <section className="bg-white rounded-[20px] border border-[#dce2d7] p-4 shadow-[0_1px_2px_rgba(22,58,34,0.04)]">
           <span className="text-xs text-slate-500">Últimos 7 dias</span>
-          <p className="font-display text-xl font-bold text-[#163A22] mt-1 tabular-nums">
+          <p className="font-display text-xl font-bold text-[#395243] mt-1 tabular-nums">
             {stats.weekCount} {stats.weekCount === 1 ? 'sessão' : 'sessões'}
           </p>
-          <p className="text-[11px] text-[#5B7562] mt-0.5 tabular-nums">
+          <p className="text-[11px] text-[#687b6b] mt-0.5 tabular-nums">
             {formatGramsPT(stats.weekGrams)} consumidos
           </p>
         </section>
 
-        <section className="bg-white rounded-[20px] border border-[#DCE6D8] p-4 shadow-[0_1px_2px_rgba(22,58,34,0.04)]">
+        <section className="bg-white rounded-[20px] border border-[#dce2d7] p-4 shadow-[0_1px_2px_rgba(22,58,34,0.04)]">
           <span className="text-xs text-slate-500">Compras no mês</span>
-          <p className="font-display text-xl font-bold text-[#163A22] mt-1 tabular-nums">
+          <p className="font-display text-xl font-bold text-[#395243] mt-1 tabular-nums">
             {formatBRL(stats.monthSpent)}
           </p>
-          <p className="text-[11px] text-[#5B7562] mt-0.5 tabular-nums">
+          <p className="text-[11px] text-[#687b6b] mt-0.5 tabular-nums">
             {stats.monthPurchasesCount}{' '}
             {stats.monthPurchasesCount === 1 ? 'compra registrada' : 'compras registradas'}
           </p>
         </section>
 
-        <section className="bg-white rounded-[20px] border border-[#DCE6D8] p-4 shadow-[0_1px_2px_rgba(22,58,34,0.04)]">
+        <section className="bg-white rounded-[20px] border border-[#dce2d7] p-4 shadow-[0_1px_2px_rgba(22,58,34,0.04)]">
           <span className="text-xs text-slate-500">
             {stats.hasPurchases ? 'Estoque estimado' : 'Total registrado'}
           </span>
-          <p className="font-display text-xl font-bold text-[#163A22] mt-1 tabular-nums">
+          <p className="font-display text-xl font-bold text-[#395243] mt-1 tabular-nums">
             {stats.hasPurchases
               ? formatGramsPT(Math.max(0, stats.estimatedStockGrams))
               : formatGramsPT(stats.totalUsedGrams)}
           </p>
-          <p className="text-[11px] text-[#5B7562] mt-0.5 tabular-nums">
+          <p className="text-[11px] text-[#687b6b] mt-0.5 tabular-nums">
             {stats.hasPurchases
               ? stats.estimatedStockGrams < 0
                 ? 'Acima das compras anotadas'
@@ -234,19 +234,19 @@ export function BrisaView({
       </div>
 
       {/* Seus padrões card (matching reference layout) */}
-      <section className="bg-white rounded-[24px] border border-[#DCE6D8] p-6 shadow-[0_2px_8px_rgba(22,58,34,0.05)]">
+      <section className="bg-white rounded-[24px] border border-[#dce2d7] p-6 shadow-[0_2px_8px_rgba(22,58,34,0.05)]">
         <div className="mb-5">
-          <h2 className="font-display text-lg font-bold text-[#163A22]">Seus padrões</h2>
-          <p className="text-sm text-[#4A6150] mt-0.5 tabular-nums">
+          <h2 className="font-display text-lg font-bold text-[#395243]">Seus padrões</h2>
+          <p className="text-sm text-[#5a7060] mt-0.5 tabular-nums">
             {patterns.mostActiveWeekdayLabel || patterns.peakHour !== null ? (
               <>
                 Dia mais ativo:{' '}
-                <strong className="font-semibold text-[#163A22]">
+                <strong className="font-semibold text-[#395243]">
                   {patterns.mostActiveWeekdayLabel ?? '—'}
                 </strong>
                 {' · '}
                 Pico:{' '}
-                <strong className="font-semibold text-[#163A22]">
+                <strong className="font-semibold text-[#395243]">
                   {patterns.peakHour !== null ? `${patterns.peakHour}h` : '—'}
                 </strong>
               </>
@@ -272,12 +272,12 @@ export function BrisaView({
                 <div className="w-full flex-1 flex items-end justify-center">
                   <div
                     className={`w-full max-w-[92px] rounded-lg transition-all duration-300 ${
-                      count > 0 ? 'bg-[#163A22]' : 'bg-[#D7E2D4]'
+                      count > 0 ? 'bg-[#395243]' : 'bg-[#d9dfd4]'
                     }`}
                     style={{ height: `${heightPct}%` }}
                   />
                 </div>
-                <span className="text-xs font-medium text-[#4A6150]">
+                <span className="text-xs font-medium text-[#5a7060]">
                   {BRISA_WEEKDAY_INITIALS[idx]}
                 </span>
               </div>
@@ -297,7 +297,7 @@ export function BrisaView({
               />
             ))}
           </div>
-          <div className="flex items-center justify-between text-[11px] font-medium text-[#5B7562] mt-2 tabular-nums">
+          <div className="flex items-center justify-between text-[11px] font-medium text-[#687b6b] mt-2 tabular-nums">
             <span>0h</span>
             <span>6h</span>
             <span>12h</span>
@@ -315,8 +315,8 @@ export function BrisaView({
             onClick={() => setFilter('Tudo')}
             className={`px-5 py-2 text-sm font-semibold rounded-full border transition-colors cursor-pointer ${
               filter === 'Tudo'
-                ? 'bg-[#163A22] text-white border-[#163A22]'
-                : 'bg-white text-[#163A22] border-[#163A22]/75 hover:bg-[#F1F6EE]'
+                ? 'bg-[#395243] text-white border-[#395243]'
+                : 'bg-white text-[#395243] border-[#395243]/75 hover:bg-[#f2efe7]'
             }`}
           >
             Tudo
@@ -327,8 +327,8 @@ export function BrisaView({
             onClick={() => setFilter('Sessões')}
             className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-full border transition-colors cursor-pointer ${
               filter === 'Sessões'
-                ? 'bg-[#163A22] text-white border-[#163A22]'
-                : 'bg-white text-[#163A22] border-[#163A22]/75 hover:bg-[#F1F6EE]'
+                ? 'bg-[#395243] text-white border-[#395243]'
+                : 'bg-white text-[#395243] border-[#395243]/75 hover:bg-[#f2efe7]'
             }`}
           >
             <Flame className="w-4 h-4" />
@@ -340,8 +340,8 @@ export function BrisaView({
             onClick={() => setFilter('Compras')}
             className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-full border transition-colors cursor-pointer ${
               filter === 'Compras'
-                ? 'bg-[#163A22] text-white border-[#163A22]'
-                : 'bg-white text-[#163A22] border-[#163A22]/75 hover:bg-[#F1F6EE]'
+                ? 'bg-[#395243] text-white border-[#395243]'
+                : 'bg-white text-[#395243] border-[#395243]/75 hover:bg-[#f2efe7]'
             }`}
           >
             <ShoppingBag className="w-4 h-4" />
@@ -355,7 +355,7 @@ export function BrisaView({
           className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-full border transition-colors cursor-pointer ${
             onlyFavorites
               ? 'bg-amber-50 border-amber-300 text-amber-800'
-              : 'bg-white border-[#DCE6D8] text-[#4A6150] hover:bg-[#F5F9F2]'
+              : 'bg-white border-[#dce2d7] text-[#5a7060] hover:bg-[#f5f1e9]'
           }`}
         >
           <Star
@@ -367,11 +367,11 @@ export function BrisaView({
 
       {/* Chronological Feed Grouped by Day */}
       {groupedEntries.length === 0 ? (
-        <section className="bg-white rounded-[24px] border border-[#DCE6D8] p-10 text-center shadow-[0_1px_2px_rgba(22,58,34,0.04)]">
-          <div className="w-12 h-12 rounded-2xl bg-[#E3F1DC] text-[#163A22] flex items-center justify-center mx-auto mb-3">
+        <section className="bg-white rounded-[24px] border border-[#dce2d7] p-10 text-center shadow-[0_1px_2px_rgba(22,58,34,0.04)]">
+          <div className="w-12 h-12 rounded-2xl bg-[#e6ede3] text-[#395243] flex items-center justify-center mx-auto mb-3">
             <Cigarette className="w-6 h-6" />
           </div>
-          <p className="font-display text-base font-semibold text-[#163A22]">
+          <p className="font-display text-base font-semibold text-[#395243]">
             {onlyFavorites
               ? 'Nenhum registro favoritado ainda'
               : filter === 'Compras'
@@ -384,7 +384,7 @@ export function BrisaView({
           <button
             type="button"
             onClick={() => openNewModal(filter === 'Compras' ? 'purchase' : 'session')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#163A22] hover:bg-[#1F4E2E] rounded-xl transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#395243] hover:bg-[#4a6855] rounded-xl transition-colors cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>{filter === 'Compras' ? 'Registrar compra' : 'Registrar sessão'}</span>
@@ -395,9 +395,9 @@ export function BrisaView({
           {groupedEntries.map((group) => (
             <div key={group.date} className="space-y-2.5">
               <div className="flex items-center justify-between px-1">
-                <h3 className="text-sm font-semibold text-[#3C5542]">{group.label}</h3>
+                <h3 className="text-sm font-semibold text-[#496352]">{group.label}</h3>
                 {group.dayGrams > 0 && (
-                  <span className="text-xs font-medium text-[#5B7562] tabular-nums">
+                  <span className="text-xs font-medium text-[#687b6b] tabular-nums">
                     {formatGramsPT(group.dayGrams)}
                   </span>
                 )}
@@ -414,18 +414,18 @@ export function BrisaView({
                     return (
                       <article
                         key={`s-${s.id}`}
-                        className="group bg-white rounded-[20px] border border-[#E2EBDE] px-4 py-3.5 flex items-center justify-between gap-3 shadow-[0_1px_2px_rgba(22,58,34,0.03)] hover:border-[#BFD3B8] transition-colors"
+                        className="group bg-white rounded-[20px] border border-[#e3e8dd] px-4 py-3.5 flex items-center justify-between gap-3 shadow-[0_1px_2px_rgba(22,58,34,0.03)] hover:border-[#c5d2c3] transition-colors"
                       >
                         <div className="flex items-center gap-3.5 min-w-0">
-                          <div className="w-12 h-12 rounded-2xl bg-[#E3F1DC] text-[#163A22] flex items-center justify-center shrink-0">
+                          <div className="w-12 h-12 rounded-2xl bg-[#e6ede3] text-[#395243] flex items-center justify-center shrink-0">
                             <Cigarette className="w-5 h-5" />
                           </div>
                           <div className="min-w-0">
-                            <p className="text-[15px] font-semibold text-[#163A22] truncate tabular-nums">
+                            <p className="text-[15px] font-semibold text-[#395243] truncate tabular-nums">
                               {s.type}
                               {s.grams > 0 ? ` · ${formatGramsPT(s.grams)}` : ''}
                             </p>
-                            <p className="text-xs text-[#546B59] truncate mt-0.5">
+                            <p className="text-xs text-[#627666] truncate mt-0.5">
                               {subtitleParts.join(' · ')}
                             </p>
                             {s.notes && (
@@ -443,7 +443,7 @@ export function BrisaView({
                               onClick={() => openEditSession(s)}
                               aria-label="Editar sessão"
                               title="Editar"
-                              className="p-1.5 text-slate-400 hover:text-[#163A22] hover:bg-[#F1F6EE] rounded-lg cursor-pointer"
+                              className="p-1.5 text-slate-400 hover:text-[#395243] hover:bg-[#f2efe7] rounded-lg cursor-pointer"
                             >
                               <Pencil className="w-3.5 h-3.5" />
                             </button>
@@ -464,7 +464,7 @@ export function BrisaView({
                                 type="button"
                                 onClick={() => openEditSession(s)}
                                 aria-label="Editar sessão"
-                                className="sm:hidden p-1 text-slate-400 hover:text-[#163A22] cursor-pointer"
+                                className="sm:hidden p-1 text-slate-400 hover:text-[#395243] cursor-pointer"
                               >
                                 <Pencil className="w-3.5 h-3.5" />
                               </button>
@@ -491,7 +491,7 @@ export function BrisaView({
                                 />
                               </button>
                             </div>
-                            <span className="text-xs font-medium text-[#5B7562] tabular-nums">
+                            <span className="text-xs font-medium text-[#687b6b] tabular-nums">
                               {s.time}
                             </span>
                           </div>
@@ -504,17 +504,17 @@ export function BrisaView({
                   return (
                     <article
                       key={`p-${p.id}`}
-                      className="group bg-white rounded-[20px] border border-[#E2EBDE] px-4 py-3.5 flex items-center justify-between gap-3 shadow-[0_1px_2px_rgba(22,58,34,0.03)] hover:border-[#BFD3B8] transition-colors"
+                      className="group bg-white rounded-[20px] border border-[#e3e8dd] px-4 py-3.5 flex items-center justify-between gap-3 shadow-[0_1px_2px_rgba(22,58,34,0.03)] hover:border-[#c5d2c3] transition-colors"
                     >
                       <div className="flex items-center gap-3.5 min-w-0">
                         <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-800 border border-amber-200/70 flex items-center justify-center shrink-0">
                           <ShoppingBag className="w-5 h-5" />
                         </div>
                         <div className="min-w-0">
-                          <p className="text-[15px] font-semibold text-[#163A22] truncate tabular-nums">
+                          <p className="text-[15px] font-semibold text-[#395243] truncate tabular-nums">
                             {p.title?.trim() || 'Compra'} · {formatGramsPT(p.grams)}
                           </p>
-                          <p className="text-xs text-[#546B59] truncate mt-0.5 tabular-nums">
+                          <p className="text-xs text-[#627666] truncate mt-0.5 tabular-nums">
                             {p.material}
                             {p.price > 0 ? ` · ${formatBRL(p.price)}` : ''}
                           </p>
@@ -531,7 +531,7 @@ export function BrisaView({
                             onClick={() => openEditPurchase(p)}
                             aria-label="Editar compra"
                             title="Editar"
-                            className="p-1.5 text-slate-400 hover:text-[#163A22] hover:bg-[#F1F6EE] rounded-lg cursor-pointer"
+                            className="p-1.5 text-slate-400 hover:text-[#395243] hover:bg-[#f2efe7] rounded-lg cursor-pointer"
                           >
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
@@ -552,7 +552,7 @@ export function BrisaView({
                               type="button"
                               onClick={() => openEditPurchase(p)}
                               aria-label="Editar compra"
-                              className="sm:hidden p-1 text-slate-400 hover:text-[#163A22] cursor-pointer"
+                              className="sm:hidden p-1 text-slate-400 hover:text-[#395243] cursor-pointer"
                             >
                               <Pencil className="w-3.5 h-3.5" />
                             </button>
@@ -579,7 +579,7 @@ export function BrisaView({
                               />
                             </button>
                           </div>
-                          <span className="text-xs font-medium text-[#5B7562] tabular-nums">
+                          <span className="text-xs font-medium text-[#687b6b] tabular-nums">
                             {p.time}
                           </span>
                         </div>

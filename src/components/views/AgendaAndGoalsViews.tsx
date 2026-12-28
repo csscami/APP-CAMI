@@ -37,6 +37,7 @@ export function AgendaView({
   const todayISO = formatDateISO(new Date());
   const [selectedDate, setSelectedDate] = useState(todayISO);
   const [catFilter, setCatFilter] = useState<'Todas' | ScheduleEvent['category']>('Todas');
+  const [showPast, setShowPast] = useState(false);
 
   const [title, setTitle] = useState('');
   const [time, setTime] = useState('10:00');
@@ -49,6 +50,10 @@ export function AgendaView({
     .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
 
   const dayEvents = filteredEvents.filter((e) => e.date === selectedDate);
+  const upcomingEvents = filteredEvents.filter((e) => e.date >= todayISO && !e.completed);
+  const pastOrDoneEvents = filteredEvents
+    .filter((e) => e.date < todayISO || e.completed)
+    .sort((a, b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time));
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
@@ -128,23 +133,23 @@ export function AgendaView({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="min-w-0">
                   <label className="block text-xs font-medium text-slate-600 mb-1">Data</label>
                   <input
                     type="date"
                     value={selectedDate}
                     onChange={(e) => setSelectedDate(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl tabular-nums"
+                    className="w-full min-w-0 max-w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl tabular-nums"
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className="block text-xs font-medium text-slate-600 mb-1">Horário</label>
                   <input
                     type="time"
                     value={time}
                     onChange={(e) => setTime(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl tabular-nums"
+                    className="w-full min-w-0 max-w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl tabular-nums"
                   />
                 </div>
               </div>
@@ -250,26 +255,109 @@ export function AgendaView({
             </div>
           </div>
 
-          <div className="pt-4 border-t border-slate-100">
-            <h3 className="font-display text-sm font-semibold text-slate-700 mb-3">
-              Todos os próximos compromissos
-            </h3>
-            <div className="divide-y divide-slate-100">
-              {filteredEvents.map((evt) => (
-                <div key={evt.id} className="py-2.5 flex items-center justify-between text-sm">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="text-xs font-medium text-slate-500 tabular-nums w-14 shrink-0">
-                      {formatShortDatePT(evt.date)}
-                    </span>
-                    <span className="font-mono text-xs text-slate-500 tabular-nums shrink-0">
-                      {evt.time}
-                    </span>
-                    <span className="text-slate-800 truncate">{evt.title}</span>
-                  </div>
-                  <span className="text-xs text-slate-400 shrink-0">{evt.category}</span>
+          <div className="pt-4 border-t border-slate-100 space-y-4">
+            <div>
+              <h3 className="font-display text-sm font-semibold text-slate-700 mb-3">
+                Próximos compromissos
+              </h3>
+              {upcomingEvents.length === 0 ? (
+                <p className="py-2 text-sm text-slate-400">
+                  Nenhum próximo compromisso pendente.
+                </p>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {upcomingEvents.map((evt) => (
+                    <div key={evt.id} className="py-2.5 flex items-center justify-between gap-2 text-sm">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <button
+                          type="button"
+                          onClick={() => onToggleEvent(evt.id)}
+                          aria-label={`Marcar "${evt.title}" como já passou`}
+                          title="Marcar como já passou"
+                          className="w-5 h-5 rounded border border-slate-300 hover:border-rose-600 flex items-center justify-center shrink-0 cursor-pointer"
+                        />
+                        <span className="text-xs font-medium text-slate-500 tabular-nums shrink-0">
+                          {formatShortDatePT(evt.date)}
+                        </span>
+                        <span className="font-mono text-xs text-slate-500 tabular-nums shrink-0">
+                          {evt.time}
+                        </span>
+                        <span className="text-slate-800 truncate">{evt.title}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="hidden sm:inline text-xs text-slate-400">
+                          {evt.category}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onDeleteEvent(evt.id)}
+                          aria-label={`Remover ${evt.title}`}
+                          className="p-1 text-slate-400 hover:text-rose-600 rounded-lg cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              )}
             </div>
+
+            {pastOrDoneEvents.length > 0 && (
+              <div className="pt-3 border-t border-dashed border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setShowPast((v) => !v)}
+                  className="flex items-center justify-between w-full text-xs font-medium text-slate-500 hover:text-slate-800 cursor-pointer py-1"
+                >
+                  <span>
+                    Já passaram / concluídos ({pastOrDoneEvents.length})
+                  </span>
+                  <span>{showPast ? 'Ocultar' : 'Ver'}</span>
+                </button>
+
+                {showPast && (
+                  <div className="mt-2 divide-y divide-slate-100">
+                    {pastOrDoneEvents.map((evt) => (
+                      <div key={evt.id} className="py-2.5 flex items-center justify-between gap-2 text-sm opacity-75">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <button
+                            type="button"
+                            onClick={() => onToggleEvent(evt.id)}
+                            aria-label={`Alternar status de "${evt.title}"`}
+                            title={evt.completed ? 'Reabrir compromisso' : 'Marcar como concluído'}
+                            className={`w-5 h-5 rounded border flex items-center justify-center shrink-0 cursor-pointer ${
+                              evt.completed
+                                ? 'bg-rose-600 border-rose-600 text-white'
+                                : 'border-slate-300 hover:border-rose-600'
+                            }`}
+                          >
+                            {evt.completed && <Check className="w-3 h-3 stroke-[3]" />}
+                          </button>
+                          <span className="text-xs font-medium text-slate-400 tabular-nums shrink-0">
+                            {formatShortDatePT(evt.date)}
+                          </span>
+                          <span className="font-mono text-xs text-slate-400 tabular-nums shrink-0">
+                            {evt.time}
+                          </span>
+                          <span className="text-slate-500 line-through truncate">
+                            {evt.title}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => onDeleteEvent(evt.id)}
+                          aria-label={`Remover ${evt.title}`}
+                          className="p-1 text-slate-400 hover:text-rose-600 rounded-lg cursor-pointer shrink-0"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </section>
       </div>

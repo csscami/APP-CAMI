@@ -466,7 +466,7 @@ export function SettingsView({
             {confirmReset ? (
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs text-rose-700 font-medium">
-                  Confirmar restauração inicial?
+                  Confirmar limpeza de todos os dados?
                 </span>
                 <div className="flex items-center gap-2">
                   <button
@@ -481,7 +481,7 @@ export function SettingsView({
                     onClick={() => {
                       onResetDefault();
                       setConfirmReset(false);
-                      setFeedback({ type: 'ok', msg: 'Dados restaurados para o modelo inicial.' });
+                      setFeedback({ type: 'ok', msg: 'Painel limpo para começar do zero.' });
                     }}
                     className="px-3 py-1.5 text-xs font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-lg cursor-pointer"
                   >
@@ -496,7 +496,7 @@ export function SettingsView({
                 className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-rose-600 transition-colors cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Restaurar dados de exemplo</span>
+                <span>Limpar e começar do zero</span>
               </button>
             )}
           </div>

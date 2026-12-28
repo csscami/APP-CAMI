@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertCircle, X } from 'lucide-react';
+import { AlertCircle, ArrowLeft, X } from 'lucide-react';
 import { NavTab } from './types/lifeos';
 import { useLifeOSStore } from './hooks/useLifeOSStore';
 import { useCurrentDateISO } from './hooks/useCurrentDateISO';
@@ -7,6 +7,8 @@ import { TopNav } from './components/TopNav';
 import { QuickModals, QuickModalType } from './components/QuickModals';
 import { HabitManagerModal } from './components/HabitManagerModal';
 import { WelcomeCard } from './components/bento/WelcomeCard';
+import { DailyTarotCard } from './components/bento/DailyTarotCard';
+import { QuickSudokuCard } from './components/bento/QuickSudokuCard';
 import { HabitsCard } from './components/bento/HabitsCard';
 import { MoodCalendarCard } from './components/bento/MoodCalendarCard';
 import { ExpensesCard } from './components/bento/ExpensesCard';
@@ -26,6 +28,9 @@ import { FinancasView } from './components/views/FinancasView';
 import { DiarioView, CarreiraView, EntretenimentoView } from './components/views/GrowthAndMediaViews';
 import { BrisaView } from './components/views/BrisaView';
 import { EstudosView } from './components/views/EstudosView';
+import { TarotView } from './components/views/TarotView';
+import { SudokuView } from './components/views/SudokuView';
+import { RecreioView } from './components/views/RecreioView';
 import { SettingsView } from './components/views/SettingsView';
 
 export default function App() {
@@ -155,7 +160,33 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FDF5F7] text-[#26131D] flex flex-col">
+    <div className="min-h-screen text-[#241b1e] flex flex-col relative">
+      {/* Detalhes celestes mínimos nos cantos da tela (não atrapalham leitura ou cliques) */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none hidden xl:block fixed top-20 left-5 text-[#241b1e]/20 font-serif text-lg select-none"
+      >
+        ✦
+      </span>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none hidden xl:block fixed top-28 right-6 text-[#9d3a49]/25 font-serif text-sm select-none"
+      >
+        ✶
+      </span>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none hidden xl:block fixed bottom-8 left-7 text-[#9d3a49]/22 font-serif text-xs select-none"
+      >
+        ✧
+      </span>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none hidden xl:block fixed bottom-10 right-6 text-[#241b1e]/20 font-serif text-base select-none"
+      >
+        ✦
+      </span>
+
       <TopNav
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -170,7 +201,7 @@ export default function App() {
         {syncError && activeTab !== 'Ajustes' && (
           <div
             role="alert"
-            className="mb-5 flex items-start justify-between gap-3 px-4 py-3 rounded-2xl border bg-rose-50 border-rose-200 text-sm text-rose-950"
+            className="mb-5 flex items-start justify-between gap-3 px-4 py-3 rounded-2xl border border-dashed bg-[#faf4e8] border-[#9d3a49]/65 text-sm text-[#241b1e] shadow-[2px_2px_0_rgba(36,27,30,0.08)]"
           >
             <div className="flex items-start gap-2.5">
               <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
@@ -197,7 +228,7 @@ export default function App() {
         )}
         {activeTab === 'Início' && (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 items-start">
-            {/* Coluna Esquerda: Boas-vindas, Entretenimento e Gastos */}
+            {/* Coluna Esquerda: Boas-vindas, Entretenimento e Metas */}
             <div className="flex flex-col gap-5">
               <WelcomeCard
                 profile={state.profile}
@@ -209,22 +240,26 @@ export default function App() {
                 onOpenSettings={() => setActiveTab('Ajustes')}
               />
 
+              <DailyTarotCard
+                todayISO={todayISO}
+                onOpenTarotTab={() => setActiveTab('Tarot')}
+              />
+
+              <QuickSudokuCard onOpenSudokuTab={() => setActiveTab('Sudoku')} />
+
               <MediaCard
                 media={state.media}
                 onUpdateProgress={updateMediaProgress}
               />
 
-              <ExpensesCard
-                expenses={state.expenses}
-                monthlyBudget={state.profile.monthlyBudget}
-                todayISO={todayISO}
-                onUpdateBudget={(monthlyBudget) => updateProfile({ monthlyBudget })}
-                onOpenAddExpense={() => setQuickModal('expense')}
-                onOpenFinances={() => setActiveTab('Finanças')}
+              <GoalsCard
+                goals={state.goals}
+                onUpdateGoal={updateGoal}
+                onToggleMilestone={toggleGoalMilestone}
               />
             </div>
 
-            {/* Coluna Centro: Hábitos + Botões Rápidos, Tarefas e Metas */}
+            {/* Coluna Centro: Hábitos + Botões Rápidos, Tarefas e Gastos */}
             <div className="flex flex-col gap-5">
               <HabitsCard
                 habits={state.habits}
@@ -245,10 +280,13 @@ export default function App() {
                 onOpenAddTask={() => setQuickModal('task')}
               />
 
-              <GoalsCard
-                goals={state.goals}
-                onUpdateGoal={updateGoal}
-                onToggleMilestone={toggleGoalMilestone}
+              <ExpensesCard
+                expenses={state.expenses}
+                monthlyBudget={state.profile.monthlyBudget}
+                todayISO={todayISO}
+                onUpdateBudget={(monthlyBudget) => updateProfile({ monthlyBudget })}
+                onOpenAddExpense={() => setQuickModal('expense')}
+                onOpenFinances={() => setActiveTab('Finanças')}
               />
             </div>
 
@@ -309,13 +347,25 @@ export default function App() {
         )}
 
         {activeTab === 'Metas' && (
-          <MetasView
-            goals={state.goals}
-            onAddGoal={addGoal}
-            onUpdateGoal={updateGoal}
-            onToggleMilestone={toggleGoalMilestone}
-            onDeleteGoal={deleteGoal}
-          />
+          <>
+            <div className="mb-4 max-w-[1100px] mx-auto">
+              <button
+                type="button"
+                onClick={() => setActiveTab('Recreio')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#faf4e8] hover:bg-[#f2dfe6] border border-[#241b1e]/55 shadow-[2px_2px_0_rgba(36,27,30,0.1)] font-mono text-[11px] font-semibold text-[#241b1e] cursor-pointer transition-colors"
+              >
+                <ArrowLeft className="w-3.5 h-3.5 text-[#9d3a49]" />
+                <span>Voltar ao Journal</span>
+              </button>
+            </div>
+            <MetasView
+              goals={state.goals}
+              onAddGoal={addGoal}
+              onUpdateGoal={updateGoal}
+              onToggleMilestone={toggleGoalMilestone}
+              onDeleteGoal={deleteGoal}
+            />
+          </>
         )}
 
         {activeTab === 'Tarefas' && (
@@ -325,6 +375,32 @@ export default function App() {
             onToggleTask={toggleTask}
             onDeleteTask={deleteTask}
           />
+        )}
+
+        {(activeTab === 'Saúde' || activeTab === 'Fitness' || activeTab === 'Nutrição') && (
+          <nav
+            aria-label="Seções de Saúde"
+            className="mb-5 flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"
+          >
+            {(['Saúde', 'Fitness', 'Nutrição'] as const).map((sub) => {
+              const active = activeTab === sub;
+              return (
+                <button
+                  key={sub}
+                  type="button"
+                  onClick={() => setActiveTab(sub)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`px-4 py-1.5 rounded-full text-[13px] whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[#9d3a49] text-white border-[#241b1e] shadow-[2px_2px_0_rgba(36,27,30,0.45)] font-semibold'
+                      : 'bg-[#faf4e8] text-[#4c373a] border-[#241b1e]/30 hover:bg-[#f2dfe6] font-medium'
+                  }`}
+                >
+                  {sub === 'Saúde' ? 'Geral & Hábitos' : sub}
+                </button>
+              );
+            })}
+          </nav>
         )}
 
         {activeTab === 'Saúde' && (
@@ -414,11 +490,23 @@ export default function App() {
         )}
 
         {activeTab === 'Diário' && (
-          <DiarioView
-            entries={state.journal}
-            onAddEntry={addJournalEntry}
-            onDeleteEntry={deleteJournalEntry}
-          />
+          <>
+            <div className="mb-4 max-w-[1100px] mx-auto">
+              <button
+                type="button"
+                onClick={() => setActiveTab('Recreio')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#faf4e8] hover:bg-[#f2dfe6] border border-[#241b1e]/55 shadow-[2px_2px_0_rgba(36,27,30,0.1)] font-mono text-[11px] font-semibold text-[#241b1e] cursor-pointer transition-colors"
+              >
+                <ArrowLeft className="w-3.5 h-3.5 text-[#9d3a49]" />
+                <span>Voltar ao Journal</span>
+              </button>
+            </div>
+            <DiarioView
+              entries={state.journal}
+              onAddEntry={addJournalEntry}
+              onDeleteEntry={deleteJournalEntry}
+            />
+          </>
         )}
 
         {activeTab === 'Brisa' && (
@@ -461,6 +549,21 @@ export default function App() {
           />
         )}
 
+        {(activeTab === 'Entretenimento' ||
+          activeTab === 'Tarot' ||
+          activeTab === 'Sudoku') && (
+          <div className="mb-4 max-w-[1100px] mx-auto">
+            <button
+              type="button"
+              onClick={() => setActiveTab('Recreio')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#faf4e8] hover:bg-[#f2dfe6] border border-[#241b1e]/55 shadow-[2px_2px_0_rgba(36,27,30,0.1)] font-mono text-[11px] font-semibold text-[#241b1e] cursor-pointer transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 text-[#9d3a49]" />
+              <span>Voltar ao Journal</span>
+            </button>
+          </div>
+        )}
+
         {activeTab === 'Entretenimento' && (
           <EntretenimentoView
             media={state.media}
@@ -470,6 +573,18 @@ export default function App() {
             onAddMediaComment={addMediaComment}
             onDeleteMediaComment={deleteMediaComment}
             onUpdateMediaRating={updateMediaRating}
+          />
+        )}
+
+        {activeTab === 'Tarot' && <TarotView />}
+
+        {activeTab === 'Sudoku' && <SudokuView />}
+
+        {activeTab === 'Recreio' && (
+          <RecreioView
+            state={state}
+            todayISO={todayISO}
+            onSelectTab={setActiveTab}
           />
         )}
 

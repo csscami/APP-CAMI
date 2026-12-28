@@ -202,19 +202,19 @@ export function BrisaEntryModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-white rounded-[24px] border border-[#DDE7D9] shadow-xl"
+        className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-white rounded-[24px] border border-[#dde2d8] shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-white/95 backdrop-blur-sm border-b border-[#E8EFE5]">
+        <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-white/95 backdrop-blur-sm border-b border-[#e9eee5]">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#E3F1DC] text-[#163A22] flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-[#e6ede3] text-[#395243] flex items-center justify-center">
               {mode === 'session' ? (
                 <Cigarette className="w-4 h-4" />
               ) : (
                 <ShoppingBag className="w-4 h-4" />
               )}
             </div>
-            <h2 id="brisa-modal-title" className="font-display text-base font-bold text-[#163A22]">
+            <h2 id="brisa-modal-title" className="font-display text-base font-bold text-[#395243]">
               {isEditing
                 ? mode === 'session'
                   ? 'Editar sessão'
@@ -237,14 +237,14 @@ export function BrisaEntryModal({
 
         <div className="p-6 space-y-5">
           {!isEditing && (
-            <div className="inline-flex w-full p-1 bg-[#F1F6EE] rounded-2xl border border-[#DCE7D8]">
+            <div className="inline-flex w-full p-1 bg-[#f2efe7] rounded-2xl border border-[#dce2d7]">
               <button
                 type="button"
                 onClick={() => setMode('session')}
                 className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-xl transition-colors cursor-pointer ${
                   mode === 'session'
-                    ? 'bg-[#163A22] text-white shadow-sm'
-                    : 'text-[#2D4D37] hover:text-[#163A22]'
+                    ? 'bg-[#395243] text-white shadow-sm'
+                    : 'text-[#415c4b] hover:text-[#395243]'
                 }`}
               >
                 <Flame className="w-3.5 h-3.5" />
@@ -255,8 +255,8 @@ export function BrisaEntryModal({
                 onClick={() => setMode('purchase')}
                 className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-xl transition-colors cursor-pointer ${
                   mode === 'purchase'
-                    ? 'bg-[#163A22] text-white shadow-sm'
-                    : 'text-[#2D4D37] hover:text-[#163A22]'
+                    ? 'bg-[#395243] text-white shadow-sm'
+                    : 'text-[#415c4b] hover:text-[#395243]'
                 }`}
               >
                 <ShoppingBag className="w-3.5 h-3.5" />
@@ -269,7 +269,7 @@ export function BrisaEntryModal({
             <form onSubmit={handleSessionSubmit} className="space-y-4">
               {/* Tipo */}
               <div>
-                <label className="block text-xs font-semibold text-[#233E2B] mb-1.5">Tipo</label>
+                <label className="block text-xs font-semibold text-[#314539] mb-1.5">Tipo</label>
                 <div className="flex flex-wrap gap-1.5">
                   {BRISA_SESSION_TYPES.map((t) => (
                     <button
@@ -278,8 +278,8 @@ export function BrisaEntryModal({
                       onClick={() => setSessionType(t)}
                       className={`px-3 py-1.5 text-xs font-medium rounded-xl border transition-colors cursor-pointer ${
                         sessionType === t
-                          ? 'bg-[#163A22] text-white border-[#163A22]'
-                          : 'bg-white border-[#D6E2D1] text-[#2B4634] hover:bg-[#F1F6EE]'
+                          ? 'bg-[#395243] text-white border-[#395243]'
+                          : 'bg-white border-[#d7ded2] text-[#3b5244] hover:bg-[#f2efe7]'
                       }`}
                     >
                       {t}
@@ -291,8 +291,8 @@ export function BrisaEntryModal({
               {/* Quantidade (g) */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-semibold text-[#233E2B]">Quantidade (g)</label>
-                  <span className="text-[11px] text-[#5F7665] tabular-nums">
+                  <label className="text-xs font-semibold text-[#314539]">Quantidade (g)</label>
+                  <span className="text-[11px] text-[#697c6d] tabular-nums">
                     {sessionGrams ? formatGramsPT(parseFloat(sessionGrams.replace(',', '.')) || 0) : '0 g'}
                   </span>
                 </div>
@@ -304,7 +304,7 @@ export function BrisaEntryModal({
                   value={sessionGrams}
                   onChange={(e) => setSessionGrams(e.target.value)}
                   placeholder="Ex: 1,0"
-                  className="w-full px-3.5 py-2 text-sm bg-[#F8FAF6] border border-[#D6E2D1] rounded-xl tabular-nums focus:outline-none focus:ring-2 focus:ring-[#163A22]"
+                  className="w-full px-3.5 py-2 text-sm bg-[#f7f2e9] border border-[#d7ded2] rounded-xl tabular-nums focus:outline-none focus:ring-2 focus:ring-[#395243]"
                 />
                 <div className="flex flex-wrap gap-1.5 mt-2">
                   {BRISA_GRAM_PRESETS.map((preset) => (
@@ -312,7 +312,7 @@ export function BrisaEntryModal({
                       key={preset}
                       type="button"
                       onClick={() => setSessionGrams(String(preset))}
-                      className="px-2.5 py-1 text-[11px] font-medium bg-[#EDF4E9] hover:bg-[#DDEBD5] text-[#1D4029] rounded-lg tabular-nums cursor-pointer"
+                      className="px-2.5 py-1 text-[11px] font-medium bg-[#eef0e8] hover:bg-[#e1e8dd] text-[#425d4c] rounded-lg tabular-nums cursor-pointer"
                     >
                       {formatGramsPT(preset)}
                     </button>
@@ -322,7 +322,7 @@ export function BrisaEntryModal({
 
               {/* Material / Erva */}
               <div>
-                <label className="block text-xs font-semibold text-[#233E2B] mb-1.5">
+                <label className="block text-xs font-semibold text-[#314539] mb-1.5">
                   Erva / Material
                 </label>
                 <div className="flex flex-wrap gap-1.5">
@@ -333,8 +333,8 @@ export function BrisaEntryModal({
                       onClick={() => setSessionMaterial(mat)}
                       className={`px-3 py-1.5 text-xs font-medium rounded-xl border transition-colors cursor-pointer ${
                         sessionMaterial === mat
-                          ? 'bg-[#E3F1DC] text-[#163A22] border-[#6F9C73] font-semibold'
-                          : 'bg-white border-[#D6E2D1] text-[#354E3C] hover:bg-[#F5F9F2]'
+                          ? 'bg-[#e6ede3] text-[#395243] border-[#7f9c85] font-semibold'
+                          : 'bg-white border-[#d7ded2] text-[#435b4c] hover:bg-[#f5f1e9]'
                       }`}
                     >
                       {mat}
@@ -347,14 +347,14 @@ export function BrisaEntryModal({
                     value={customMaterial}
                     onChange={(e) => setCustomMaterial(e.target.value)}
                     placeholder="Qual tipo? (ex: Ice, Dry, Manga Rosa...)"
-                    className="mt-2 w-full px-3 py-2 text-xs bg-[#F8FAF6] border border-[#D6E2D1] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#163A22]"
+                    className="mt-2 w-full px-3 py-2 text-xs bg-[#f7f2e9] border border-[#d7ded2] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#395243]"
                   />
                 )}
               </div>
 
               {/* Efeitos / Sensações */}
               <div>
-                <label className="block text-xs font-semibold text-[#233E2B] mb-1.5">
+                <label className="block text-xs font-semibold text-[#314539] mb-1.5">
                   Efeitos / Como você se sentiu
                 </label>
                 <div className="flex flex-wrap gap-1.5">
@@ -367,8 +367,8 @@ export function BrisaEntryModal({
                         onClick={() => toggleEffect(effect)}
                         className={`px-2.5 py-1.5 text-xs font-medium rounded-xl border transition-colors cursor-pointer ${
                           active
-                            ? 'bg-[#2E5D3B] text-white border-[#2E5D3B]'
-                            : 'bg-[#F8FAF6] border-[#DCE6D8] text-[#3D5544] hover:bg-[#EBF2E7]'
+                            ? 'bg-[#4c6d58] text-white border-[#4c6d58]'
+                            : 'bg-[#f7f2e9] border-[#dce2d7] text-[#4a6353] hover:bg-[#ecefe7]'
                         }`}
                       >
                         {effect}
@@ -381,28 +381,28 @@ export function BrisaEntryModal({
               {/* Data e Hora */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#233E2B] mb-1">Data</label>
+                  <label className="block text-xs font-semibold text-[#314539] mb-1">Data</label>
                   <input
                     type="date"
                     value={sessionDate}
                     onChange={(e) => setSessionDate(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-[#F8FAF6] border border-[#D6E2D1] rounded-xl tabular-nums"
+                    className="w-full px-3 py-2 text-sm bg-[#f7f2e9] border border-[#d7ded2] rounded-xl tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#233E2B] mb-1">Hora</label>
+                  <label className="block text-xs font-semibold text-[#314539] mb-1">Hora</label>
                   <input
                     type="time"
                     value={sessionTime}
                     onChange={(e) => setSessionTime(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-[#F8FAF6] border border-[#D6E2D1] rounded-xl tabular-nums"
+                    className="w-full px-3 py-2 text-sm bg-[#f7f2e9] border border-[#d7ded2] rounded-xl tabular-nums"
                   />
                 </div>
               </div>
 
               {/* Observação */}
               <div>
-                <label className="block text-xs font-semibold text-[#233E2B] mb-1">
+                <label className="block text-xs font-semibold text-[#314539] mb-1">
                   Observação (opcional)
                 </label>
                 <input
@@ -410,7 +410,7 @@ export function BrisaEntryModal({
                   value={sessionNotes}
                   onChange={(e) => setSessionNotes(e.target.value)}
                   placeholder="Ex: ouvindo música, depois do jantar..."
-                  className="w-full px-3 py-2 text-xs bg-[#F8FAF6] border border-[#D6E2D1] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#163A22]"
+                  className="w-full px-3 py-2 text-xs bg-[#f7f2e9] border border-[#d7ded2] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#395243]"
                 />
               </div>
 
@@ -421,7 +421,7 @@ export function BrisaEntryModal({
                   className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-xl border transition-colors cursor-pointer ${
                     sessionFav
                       ? 'bg-amber-50 border-amber-300 text-amber-800'
-                      : 'bg-white border-[#D6E2D1] text-[#4C6252] hover:bg-[#F5F9F2]'
+                      : 'bg-white border-[#d7ded2] text-[#5b7161] hover:bg-[#f5f1e9]'
                   }`}
                 >
                   <Star className={`w-3.5 h-3.5 ${sessionFav ? 'fill-amber-400 text-amber-500' : ''}`} />
@@ -438,7 +438,7 @@ export function BrisaEntryModal({
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 text-xs font-semibold text-white bg-[#163A22] hover:bg-[#1F4E2E] rounded-xl transition-colors cursor-pointer"
+                    className="px-5 py-2 text-xs font-semibold text-white bg-[#395243] hover:bg-[#4a6855] rounded-xl transition-colors cursor-pointer"
                   >
                     {isEditing ? 'Salvar alterações' : 'Salvar sessão'}
                   </button>
@@ -448,7 +448,7 @@ export function BrisaEntryModal({
           ) : (
             <form onSubmit={handlePurchaseSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-[#233E2B] mb-1">
+                <label className="block text-xs font-semibold text-[#314539] mb-1">
                   Nome / Strain (opcional)
                 </label>
                 <input
@@ -456,12 +456,12 @@ export function BrisaEntryModal({
                   value={purchaseTitle}
                   onChange={(e) => setPurchaseTitle(e.target.value)}
                   placeholder="Ex: Flor indoor, Corre do mês..."
-                  className="w-full px-3.5 py-2 text-sm bg-[#F8FAF6] border border-[#D6E2D1] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#163A22]"
+                  className="w-full px-3.5 py-2 text-sm bg-[#f7f2e9] border border-[#d7ded2] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#395243]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#233E2B] mb-1.5">
+                <label className="block text-xs font-semibold text-[#314539] mb-1.5">
                   Erva / Material
                 </label>
                 <div className="flex flex-wrap gap-1.5">
@@ -472,8 +472,8 @@ export function BrisaEntryModal({
                       onClick={() => setPurchaseMaterial(mat)}
                       className={`px-3 py-1.5 text-xs font-medium rounded-xl border transition-colors cursor-pointer ${
                         purchaseMaterial === mat
-                          ? 'bg-[#E3F1DC] text-[#163A22] border-[#6F9C73] font-semibold'
-                          : 'bg-white border-[#D6E2D1] text-[#354E3C] hover:bg-[#F5F9F2]'
+                          ? 'bg-[#e6ede3] text-[#395243] border-[#7f9c85] font-semibold'
+                          : 'bg-white border-[#d7ded2] text-[#435b4c] hover:bg-[#f5f1e9]'
                       }`}
                     >
                       {mat}
@@ -486,14 +486,14 @@ export function BrisaEntryModal({
                     value={purchaseCustomMaterial}
                     onChange={(e) => setPurchaseCustomMaterial(e.target.value)}
                     placeholder="Qual material?"
-                    className="mt-2 w-full px-3 py-2 text-xs bg-[#F8FAF6] border border-[#D6E2D1] rounded-xl"
+                    className="mt-2 w-full px-3 py-2 text-xs bg-[#f7f2e9] border border-[#d7ded2] rounded-xl"
                   />
                 )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#233E2B] mb-1">
+                  <label className="block text-xs font-semibold text-[#314539] mb-1">
                     Quantidade (g)
                   </label>
                   <input
@@ -504,11 +504,11 @@ export function BrisaEntryModal({
                     value={purchaseGrams}
                     onChange={(e) => setPurchaseGrams(e.target.value)}
                     placeholder="Ex: 10"
-                    className="w-full px-3.5 py-2 text-sm bg-[#F8FAF6] border border-[#D6E2D1] rounded-xl tabular-nums focus:outline-none focus:ring-2 focus:ring-[#163A22]"
+                    className="w-full px-3.5 py-2 text-sm bg-[#f7f2e9] border border-[#d7ded2] rounded-xl tabular-nums focus:outline-none focus:ring-2 focus:ring-[#395243]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#233E2B] mb-1">
+                  <label className="block text-xs font-semibold text-[#314539] mb-1">
                     Valor pago (R$)
                   </label>
                   <input
@@ -518,34 +518,34 @@ export function BrisaEntryModal({
                     value={purchasePrice}
                     onChange={(e) => setPurchasePrice(e.target.value)}
                     placeholder="0,00"
-                    className="w-full px-3.5 py-2 text-sm bg-[#F8FAF6] border border-[#D6E2D1] rounded-xl tabular-nums focus:outline-none focus:ring-2 focus:ring-[#163A22]"
+                    className="w-full px-3.5 py-2 text-sm bg-[#f7f2e9] border border-[#d7ded2] rounded-xl tabular-nums focus:outline-none focus:ring-2 focus:ring-[#395243]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#233E2B] mb-1">Data</label>
+                  <label className="block text-xs font-semibold text-[#314539] mb-1">Data</label>
                   <input
                     type="date"
                     value={purchaseDate}
                     onChange={(e) => setPurchaseDate(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-[#F8FAF6] border border-[#D6E2D1] rounded-xl tabular-nums"
+                    className="w-full px-3 py-2 text-sm bg-[#f7f2e9] border border-[#d7ded2] rounded-xl tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#233E2B] mb-1">Hora</label>
+                  <label className="block text-xs font-semibold text-[#314539] mb-1">Hora</label>
                   <input
                     type="time"
                     value={purchaseTime}
                     onChange={(e) => setPurchaseTime(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-[#F8FAF6] border border-[#D6E2D1] rounded-xl tabular-nums"
+                    className="w-full px-3 py-2 text-sm bg-[#f7f2e9] border border-[#d7ded2] rounded-xl tabular-nums"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#233E2B] mb-1">
+                <label className="block text-xs font-semibold text-[#314539] mb-1">
                   Observação (opcional)
                 </label>
                 <input
@@ -553,7 +553,7 @@ export function BrisaEntryModal({
                   value={purchaseNotes}
                   onChange={(e) => setPurchaseNotes(e.target.value)}
                   placeholder="Ex: bem cheirosa, contato tal..."
-                  className="w-full px-3 py-2 text-xs bg-[#F8FAF6] border border-[#D6E2D1] rounded-xl"
+                  className="w-full px-3 py-2 text-xs bg-[#f7f2e9] border border-[#d7ded2] rounded-xl"
                 />
               </div>
 
@@ -564,7 +564,7 @@ export function BrisaEntryModal({
                   className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-xl border transition-colors cursor-pointer ${
                     purchaseFav
                       ? 'bg-amber-50 border-amber-300 text-amber-800'
-                      : 'bg-white border-[#D6E2D1] text-[#4C6252] hover:bg-[#F5F9F2]'
+                      : 'bg-white border-[#d7ded2] text-[#5b7161] hover:bg-[#f5f1e9]'
                   }`}
                 >
                   <Star className={`w-3.5 h-3.5 ${purchaseFav ? 'fill-amber-400 text-amber-500' : ''}`} />
@@ -581,7 +581,7 @@ export function BrisaEntryModal({
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 text-xs font-semibold text-white bg-[#163A22] hover:bg-[#1F4E2E] rounded-xl transition-colors cursor-pointer"
+                    className="px-5 py-2 text-xs font-semibold text-white bg-[#395243] hover:bg-[#4a6855] rounded-xl transition-colors cursor-pointer"
                   >
                     {isEditing ? 'Salvar alterações' : 'Salvar compra'}
                   </button>
